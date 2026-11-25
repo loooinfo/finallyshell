@@ -10,6 +10,7 @@ import (
 
 	"finallyshell/internal/app"
 	"finallyshell/internal/config"
+	"finallyshell/internal/localterm"
 	"finallyshell/locales"
 
 	"github.com/egoist/mygo"
@@ -280,6 +281,9 @@ func (p *platform) SetFullScreen(on bool) { p.win.SetFullScreen(on) }
 func (p *platform) IsFullScreen() bool    { return p.win.IsFullScreen() }
 
 func main() {
+	if handled, code := localterm.RunHelper(os.Args); handled {
+		os.Exit(code)
+	}
 	// One instance at a time: launching the app again brings the running
 	// one's window back, from the tray too (raise), and two instances never
 	// write hosts.json and settings.json over each other. This runs before
