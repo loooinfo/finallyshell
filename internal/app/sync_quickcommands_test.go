@@ -199,7 +199,11 @@ func TestSyncQuickCommandsApplyFailure(t *testing.T) {
 			two.a.quickUI = quickState{}
 			two.a.sync.state = config.LoadSyncState()
 			two.sync(t)
-			if two.a.quick().Command("saved").Text != "whoami" || r.writes() != 2 {
+			wantWrites := 2
+			if reload {
+				wantWrites++ // the local host is uploaded only after the file is readable again
+			}
+			if two.a.quick().Command("saved").Text != "whoami" || r.writes() != wantWrites {
 				t.Fatal("retry reverted the remote edit with the unsaved old file")
 			}
 		})
