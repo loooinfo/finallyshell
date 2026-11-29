@@ -171,8 +171,14 @@ func TestSyncQuickCommandsApplyFailure(t *testing.T) {
 			}
 			if reload {
 				two.a.quickUI.store = nil
+				two.addHost("pending", "pending")
+				two.a.startSync(false, time.Now())
+				if two.a.sync.running || r.writes() != 2 {
+					t.Fatal("an unreadable command file let sync start writing to the remote")
+				}
+			} else {
+				two.syncErr(t)
 			}
-			two.syncErr(t)
 			if two.a.sync.err == nil {
 				t.Fatal("sync succeeded although the received commands could not be saved")
 			}
@@ -259,6 +265,38 @@ func TestSyncQuickCommandsManualRecovery(t *testing.T) {
 	}
 	if len(a.localPayload().QuickCommands) == 0 {
 		t.Fatal("a successfully saved replacement was omitted from sync")
+	}
+}
+
+func TestSyncQuickCommandsManualRecoveryPreservesRemoteAfterRestart(t *testing.T) {
+	r := &memRemote{}
+	one := newDevice(t, r)
+	one.a.quick().AddCommand(&config.QuickCommand{ID: "old", Text: "uptime"}, "")
+	one.sync(t)
+
+	two := newDevice(t, r)
+	two.sync(t)
+	path := filepath.Join(two.dir, "quickcommands.json")
+	if err := os.WriteFile(path, []byte("{broken"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	two.a.quickUI = quickState{}
+	two.a.quick().AddCommand(&config.QuickCommand{ID: "new", Text: "whoami"}, "")
+	if err := two.a.saveQuick(); err != nil {
+		t.Fatal(err)
+	}
+	// The repair and its missing ancestry must survive closing the app.
+	two.a.quickUI = quickState{}
+	two.a.sync.stateLoaded = false
+	two.sync(t)
+	one.sync(t)
+	if len(one.a.quick().Commands) != 2 || len(two.a.quick().Commands) != 2 {
+		t.Fatal("replacing a broken local file lost either the existing remote command or the new command")
+	}
+	two.use(t)
+	two.a.quickUI = quickState{}
+	if two.a.quick().SyncRecovery || bytes.Contains(two.a.localPayload().QuickCommands, []byte("_syncRecovery")) {
+		t.Fatal("the recovery marker survived a persisted merge or leaked into the payload")
 	}
 }
 

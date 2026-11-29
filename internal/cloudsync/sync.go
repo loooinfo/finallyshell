@@ -25,6 +25,9 @@ type Request struct {
 	// never this device's, and are not compared with: otherwise each one
 	// it lacks would count as deleted here.
 	BaseSecrets bool
+	// IgnoreQuickBase keeps a repaired local command file from deleting
+	// previously synced commands. Other parts retain their merge base.
+	IgnoreQuickBase bool
 	// Force replaces the remote file with Local, without reading or
 	// merging it: for a new sync password, or to start over.
 	Force bool
@@ -99,8 +102,13 @@ func syncOnce(ctx context.Context, req Request, local *Payload, now func() time.
 	var base *Payload
 	if req.Base != nil {
 		base, _ = openPayload(req.Password, req.Base) // none if it no longer opens
-		if base != nil && !req.BaseSecrets {
-			base.Secrets = nil
+		if base != nil {
+			if !req.BaseSecrets {
+				base.Secrets = nil
+			}
+			if req.IgnoreQuickBase {
+				base.QuickCommands = nil
+			}
 		}
 	}
 	if !req.Secrets {

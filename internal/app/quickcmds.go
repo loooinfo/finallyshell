@@ -106,6 +106,9 @@ func (a *App) saveQuick() error {
 	if q.noSave {
 		return nil // the banner says so
 	}
+	if q.loadFailed {
+		q.store.SyncRecovery = true
+	}
 	q.saveErr = config.SaveQuickCommands(q.store)
 	q.savePending = q.saveErr != nil
 	if q.saveErr == nil {

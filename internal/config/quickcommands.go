@@ -27,6 +27,9 @@ type QuickCommands struct {
 	Version  int             `json:"version"`
 	Groups   []*QuickGroup   `json:"groups"`
 	Commands []*QuickCommand `json:"commands"`
+	// SyncRecovery marks commands saved after this device lost its local copy.
+	// It stays on disk until a new merge base is saved and is omitted from uploads.
+	SyncRecovery bool `json:"_syncRecovery,omitempty"`
 
 	extra extras
 	// needsSave records repaired identities that must be persisted before

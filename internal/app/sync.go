@@ -200,7 +200,9 @@ func (a *App) localPayload() *cloudsync.Payload {
 	}
 	quick := a.quick()
 	if !a.quickUI.noSave && !a.quickUI.loadFailed {
-		p.QuickCommands, _ = json.Marshal(quick)
+		commands := *quick
+		commands.SyncRecovery = false
+		p.QuickCommands, _ = json.Marshal(commands)
 	}
 	return p
 }
@@ -258,7 +260,15 @@ func (a *App) startSync(force bool, now time.Time) {
 	if st.running || !a.syncReady() {
 		return
 	}
-	a.quick()
+	quick := a.quick()
+	if a.quickUI.noSave || (force && (a.quickUI.loadFailed || quick.SyncRecovery)) {
+		st.err, st.lastTry = a.quickUI.loadErr, now
+		if st.err == nil {
+			st.err = errors.New("sync: this computer's quick commands must be repaired first")
+		}
+		a.redraw()
+		return
+	}
 	if a.quickUI.savePending {
 		if err := a.saveQuick(); err != nil {
 			// An upload cannot advance the merge base while its local
@@ -283,7 +293,7 @@ func (a *App) startSync(force bool, now time.Time) {
 	snapshot := a.localPayload()
 	req := cloudsync.Request{
 		Remote: remote, Password: st.password, Local: snapshot, Force: force,
-		Device: deviceName(),
+		Device: deviceName(), IgnoreQuickBase: quick.SyncRecovery,
 	}
 	if st.state.Remote == s.Remote() {
 		req.Base, req.BaseSecrets = st.state.Base, st.state.Secrets
@@ -387,7 +397,15 @@ func (a *App) syncDone(res *cloudsync.Result, err error, run syncRun) {
 	if res.Uploaded {
 		st.state.Device = deviceName()
 	}
-	config.SaveSyncState(st.state) // best effort: without it, the next sync merges without a base
+	if config.SaveSyncState(st.state) == nil && len(res.Merged.QuickCommands) != 0 && !a.quickUI.savePending {
+		commands := a.quick()
+		if commands.SyncRecovery {
+			commands.SyncRecovery = false
+			if err := config.SaveQuickCommands(commands); err != nil {
+				commands.SyncRecovery = true // retry without assuming the old command ancestry
+			}
+		}
+	}
 	// What the remote now has: automatic sync syncs again when this
 	// device's payload differs, as when it changed during this sync.
 	st.synced = res.Merged.Clone()
@@ -411,6 +429,7 @@ func (a *App) applyPayload(p *cloudsync.Payload) error {
 		if err != nil {
 			return err
 		}
+		commands.SyncRecovery = a.quick().SyncRecovery
 		// Persist before replacing the live store or applying the other
 		// data. A failed write keeps both the old file and merge base so
 		// that retrying can still receive the remote edit.
