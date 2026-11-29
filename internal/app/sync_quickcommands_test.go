@@ -170,6 +170,7 @@ func TestSyncQuickCommandsApplyFailure(t *testing.T) {
 				t.Fatal(err)
 			}
 			if reload {
+				two.use(t)
 				two.a.quickUI.store = nil
 				two.addHost("pending", "pending")
 				two.a.startSync(false, time.Now())
