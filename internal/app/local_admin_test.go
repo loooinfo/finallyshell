@@ -48,7 +48,6 @@ func openAdmin(t *testing.T, a *App, p *fakePlatform) *Session {
 
 func TestAdminLocalMenuAndRename(t *testing.T) {
 	a, p, tt, _ := adminApp(t)
-	a.setLeftPage(leftConnections)
 	tt.Frame()
 	if err := tt.Click(locales.LocalTerminalPrivileges()); err != nil {
 		t.Fatal(err)
@@ -72,6 +71,58 @@ func TestAdminLocalMenuAndRename(t *testing.T) {
 	}
 	if !strings.Contains(s.target(), locales.LocalAdministrator()) {
 		t.Fatalf("ambiguous send target %q", s.target())
+	}
+}
+
+// Both start-page layouts retain their local controls on the Sessions page,
+// alongside the upstream connection-manager button in the header. Launches
+// convert the current new tab instead of opening another one.
+func TestAdminLocalStartPageEntries(t *testing.T) {
+	for _, lang := range []string{"en", "zh-Hans"} {
+		for _, layout := range []string{"empty", "quick-connect"} {
+			for _, entry := range []string{"button", "regular-menu", "administrator"} {
+				t.Run(lang+"/"+layout+"/"+entry, func(t *testing.T) {
+					a, p, tt, _ := adminApp(t)
+					p.SetLocale(lang)
+					if layout == "quick-connect" {
+						managerHosts(a)
+					}
+					tt.Frame()
+					tab := a.current()
+					if a.left.page != leftSessions {
+						t.Fatal("start page should keep the session list visible")
+					}
+					headerManager(t, a, tt)
+					for _, name := range []string{locales.LocalTerminal(), locales.LocalTerminalPrivileges()} {
+						b, ok := tt.Access(name)
+						if !ok || b.Disabled || b.Bounds.X < a.sideWidth {
+							t.Fatalf("start-page control %q missing, disabled or in the sidebar: %+v", name, b)
+						}
+					}
+					if entry == "button" {
+						if err := tt.Click(locales.LocalTerminal()); err != nil {
+							t.Fatal(err)
+						}
+					} else {
+						if err := tt.Click(locales.LocalTerminalPrivileges()); err != nil {
+							t.Fatal(err)
+						}
+						label := locales.LocalRegular()
+						if entry == "administrator" {
+							label = locales.LocalOpenAdministrator()
+						}
+						if err := tt.Click(label); err != nil {
+							t.Fatal(err)
+						}
+					}
+					p.until(t, "start-page launch", func() bool { return a.localAdmin.pending == nil })
+					if len(a.sessions) != 1 || a.current() != tab || !tab.isLocal() || tab.localElevated != (entry == "administrator") {
+						t.Fatal("launch changed the tab count, target or privilege")
+					}
+					untilScreen(t, p, tab, "ready")
+				})
+			}
+		}
 	}
 }
 
@@ -223,7 +274,6 @@ func TestAdminLocalAlreadyElevatedDisablesOrdinary(t *testing.T) {
 	if len(a.sessions) != 1 || !a.current().isNewTab() {
 		t.Fatal("inherited administrator shell labeled ordinary")
 	}
-	a.setLeftPage(leftConnections)
 	tt.Frame()
 	if button, ok := tt.AccessByRole(ui.RoleButton, locales.LocalTerminal()); !ok || !button.Disabled {
 		t.Fatal("ordinary button is enabled in elevated app")
@@ -288,7 +338,6 @@ func TestAdminLocalShots(t *testing.T) {
 			tt.Frame()
 			saveShot(t, tt, "local-admin-"+lang+".png")
 			a.active = 0
-			a.setLeftPage(leftConnections)
 			tt.Frame()
 			if err := tt.Click(locales.LocalTerminalPrivileges()); err != nil {
 				t.Fatal(err)
@@ -336,97 +385,90 @@ func TestAdminLocalSplitStartupFailureKeepsOtherPane(t *testing.T) {
 	}
 }
 
-// TestAdminLocalDisabledHover checks the actual disabled controls, including
-// the icon-only sidebar entry, rather than just their tooltip metadata.
+// TestAdminLocalDisabledHover checks the disabled start-page controls
+// rather than just their tooltip metadata.
 func TestAdminLocalDisabledHover(t *testing.T) {
 	for _, lang := range []string{"en", "zh-Hans"} {
-		for _, compact := range []bool{false, true} {
-			for _, failure := range []bool{false, true} {
-				name := lang
-				if compact {
-					name += "/sidebar"
-				} else {
-					name += "/start"
-				}
-				if failure {
-					name += "/check-failed"
-				} else {
-					name += "/elevated"
-				}
-				t.Run(name, func(t *testing.T) {
-					a, p, _, closed := adminApp(t)
-					a.localAdmin.elevated = !failure
-					if failure {
-						a.localAdmin.err = errors.New("token check failed")
-					}
-					// Render the same shared control in isolation, with a nearby ordinary
-					// button to verify the explanation does not cover unrelated controls.
-					tt := ui.NewTester(func(c *ui.Context) {
-						ui.Column(c).Padding(40).AlignItems(ui.Start).Children(func() {
-							if a.localLaunchButton(c, nil, compact) {
-								a.openLocal(nil)
-							}
-							ui.Button(c, "unrelated")
-						})
-					}, 760, 400)
-					p.tt = tt
-					p.SetLocale(lang)
-					tt.Frame()
-					want := locales.LocalRegularUnavailable()
-					// Check the actual reason, not tooltip metadata.
-					if failure {
-						want = locales.LocalPrivilegeCheckFailed()
-					}
-					b, ok := tt.AccessByRole(ui.RoleButton, locales.LocalTerminal())
-					if !ok || !b.Disabled {
-						t.Fatal("ordinary entry must remain disabled")
-					}
-					tt.Move(b.Bounds.X+b.Bounds.W/2, b.Bounds.Y+b.Bounds.H/2)
-					tt.Advance(time.Second)
-					tt.Frame()
-					if !tt.HasText(want) {
-						t.Errorf("no disabled button explanation: %q", tt.Texts())
-					}
-					saveShot(t, tt, "local-disabled-button-"+strings.ReplaceAll(name, "/", "-")+".png")
-					tt.ClickAt(b.Bounds.X+b.Bounds.W/2, b.Bounds.Y+b.Bounds.H/2)
-					if len(a.sessions) != 1 || !a.current().isNewTab() || a.localAdmin.pending != nil {
-						t.Fatal("disabled button launched")
-					}
-					if err := tt.Click(locales.LocalTerminalPrivileges()); err != nil {
-						t.Fatal(err)
-					}
-					item, ok := tt.AccessByRole(ui.RoleMenuItem, locales.LocalRegular())
-					if !ok || !item.Disabled {
-						t.Fatal("ordinary menu item must remain disabled")
-					}
-					tt.Move(item.Bounds.X+item.Bounds.W/2, item.Bounds.Y+item.Bounds.H/2)
-					tt.Advance(time.Second)
-					tt.Frame()
-					if !tt.HasText(want) {
-						t.Errorf("no disabled menu explanation: %q", tt.Texts())
-					}
-					saveShot(t, tt, "local-disabled-menu-"+strings.ReplaceAll(name, "/", "-")+".png")
-					tt.ClickAt(item.Bounds.X+item.Bounds.W/2, item.Bounds.Y+item.Bounds.H/2)
-					if len(a.sessions) != 1 || !a.current().isNewTab() || a.localAdmin.pending != nil || closed.Load() != 0 {
-						t.Fatal("disabled item launched")
-					}
-					// Keyboard navigation must skip the disabled ordinary action.
-					tt.Key(0, ui.KeyHome)
-					if !failure {
-						admin, ok := tt.AccessByRole(ui.RoleMenuItem, locales.LocalOpenAdministrator())
-						if !ok || admin.Disabled || !admin.Focused {
-							t.Fatal("keyboard did not skip disabled ordinary item")
-						}
-					}
-					tt.Key(0, ui.KeyEscape)
-					tt.Move(rowCenter(t, tt, "unrelated"))
-					tt.Advance(time.Second)
-					tt.Frame()
-					if tt.HasText(want) {
-						t.Fatal("explanation remained over unrelated control")
-					}
-				})
+		for _, failure := range []bool{false, true} {
+			name := lang + "/start"
+			if failure {
+				name += "/check-failed"
+			} else {
+				name += "/elevated"
 			}
+			t.Run(name, func(t *testing.T) {
+				a, p, _, closed := adminApp(t)
+				a.localAdmin.elevated = !failure
+				if failure {
+					a.localAdmin.err = errors.New("token check failed")
+				}
+				// Render the same shared control in isolation, with a nearby ordinary
+				// button to verify the explanation does not cover unrelated controls.
+				tt := ui.NewTester(func(c *ui.Context) {
+					ui.Column(c).Padding(40).AlignItems(ui.Start).Children(func() {
+						if a.localLaunchButton(c, nil) {
+							a.openLocal(nil)
+						}
+						ui.Button(c, "unrelated")
+					})
+				}, 760, 400)
+				p.tt = tt
+				p.SetLocale(lang)
+				tt.Frame()
+				want := locales.LocalRegularUnavailable()
+				// Check the actual reason, not tooltip metadata.
+				if failure {
+					want = locales.LocalPrivilegeCheckFailed()
+				}
+				b, ok := tt.AccessByRole(ui.RoleButton, locales.LocalTerminal())
+				if !ok || !b.Disabled {
+					t.Fatal("ordinary entry must remain disabled")
+				}
+				tt.Move(b.Bounds.X+b.Bounds.W/2, b.Bounds.Y+b.Bounds.H/2)
+				tt.Advance(time.Second)
+				tt.Frame()
+				if !tt.HasText(want) {
+					t.Errorf("no disabled button explanation: %q", tt.Texts())
+				}
+				saveShot(t, tt, "local-disabled-button-"+strings.ReplaceAll(name, "/", "-")+".png")
+				tt.ClickAt(b.Bounds.X+b.Bounds.W/2, b.Bounds.Y+b.Bounds.H/2)
+				if len(a.sessions) != 1 || !a.current().isNewTab() || a.localAdmin.pending != nil {
+					t.Fatal("disabled button launched")
+				}
+				if err := tt.Click(locales.LocalTerminalPrivileges()); err != nil {
+					t.Fatal(err)
+				}
+				item, ok := tt.AccessByRole(ui.RoleMenuItem, locales.LocalRegular())
+				if !ok || !item.Disabled {
+					t.Fatal("ordinary menu item must remain disabled")
+				}
+				tt.Move(item.Bounds.X+item.Bounds.W/2, item.Bounds.Y+item.Bounds.H/2)
+				tt.Advance(time.Second)
+				tt.Frame()
+				if !tt.HasText(want) {
+					t.Errorf("no disabled menu explanation: %q", tt.Texts())
+				}
+				saveShot(t, tt, "local-disabled-menu-"+strings.ReplaceAll(name, "/", "-")+".png")
+				tt.ClickAt(item.Bounds.X+item.Bounds.W/2, item.Bounds.Y+item.Bounds.H/2)
+				if len(a.sessions) != 1 || !a.current().isNewTab() || a.localAdmin.pending != nil || closed.Load() != 0 {
+					t.Fatal("disabled item launched")
+				}
+				// Keyboard navigation must skip the disabled ordinary action.
+				tt.Key(0, ui.KeyHome)
+				if !failure {
+					admin, ok := tt.AccessByRole(ui.RoleMenuItem, locales.LocalOpenAdministrator())
+					if !ok || admin.Disabled || !admin.Focused {
+						t.Fatal("keyboard did not skip disabled ordinary item")
+					}
+				}
+				tt.Key(0, ui.KeyEscape)
+				tt.Move(rowCenter(t, tt, "unrelated"))
+				tt.Advance(time.Second)
+				tt.Frame()
+				if tt.HasText(want) {
+					t.Fatal("explanation remained over unrelated control")
+				}
+			})
 		}
 	}
 }

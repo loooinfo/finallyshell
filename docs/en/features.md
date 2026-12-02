@@ -40,6 +40,7 @@ supported. [configuration.md](configuration.md) covers the files on disk;
   - [File icon themes](#file-icon-themes)
   - [Symbolic links](#symbolic-links)
   - [File operations](#file-operations)
+  - [Moving by dragging](#moving-by-dragging)
   - [Upload and download](#upload-and-download)
   - [Archive transfer](#archive-transfer)
   - [Transfers tab](#transfers-tab)
@@ -153,11 +154,12 @@ Reconnect, and goes when the tab closes. "Duplicate session" opens a tab
 with the host's name. New tabs, which have no host yet, cannot be
 renamed. In the terminal, F2 goes to the program running there.
 
-The "+" button opens a new tab (see below), and the terminal button to
-its left a [local terminal](#local-terminal). New tabs can be selected,
-dragged and closed like sessions, but the count in the title does not
-include them. When every tab is closed, the right side still shows quick
-connect, and connecting there opens a new tab.
+The "+" button opens a new tab (see below), and the button to its left
+the [connection manager](#connection-manager), or brings it to the front
+when it is open. New tabs can be selected, dragged and closed like
+sessions, but the count in the title does not include them. When every
+tab is closed, the right side still shows quick connect, and connecting
+there opens a new tab.
 
 When a connection succeeds, its time is recorded for the "Recent" list of
 quick connect. When a host's `noMonitor` is `true`, the server status is
@@ -395,10 +397,9 @@ away, without having to be connected once first.
 
 A local terminal is a tab whose terminal runs a shell on this computer
 instead of connecting to a server, to try something without leaving the
-app. The terminal button in the session list's header, left of "+", opens
-one at the end of the list and selects it (unless Options › General says
-not to select new tabs); the "Local terminal" button of a new tab's page
-opens one in that tab. There is no default shortcut.
+app. The "Local terminal" button of a new tab's page opens one in that
+tab: "+" in the session list's header and then "Local terminal" gives one
+at the end of the list. There is no default shortcut.
 
 - It runs the Local terminal program of [Options › Terminal](#terminal-defaults)
   in the home folder, in a pseudo-terminal of MyGo's terminal plugin (a
@@ -450,7 +451,7 @@ opens one in that tab. There is no default shortcut.
 Monitoring this computer, a local file browser and saving local terminals
 across restarts are not done.
 
-On Windows, the arrow beside **Local terminal** offers **Standard privileges**
+On Windows, the arrow beside **Local terminal** on a new tab's page offers **Standard privileges**
 and **Open as administrator**. Clicking the button itself always opens a standard
 terminal. Windows UAC handles administrator approval or credentials; canceling
 keeps the current tab and existing terminals. The elevated shell stays in the
@@ -475,7 +476,8 @@ shell still comes from the Local terminal program setting.
 ## Connection manager
 
 The connection manager opens with Cmd+O on macOS and Ctrl+Shift+O on
-other systems (the key can be changed on the Shortcuts page). It is a
+other systems (the key can be changed on the Shortcuts page), or with the
+button left of "+" in the session list's header. It is a
 separate window titled "Connections". As in FinalShell, it is a tree of
 folders and connections, with the columns Name, Host, Port, User and
 Notes (only the first line of the notes is shown). Clicking a column
@@ -1385,8 +1387,14 @@ In `settings.json` these are `termFontFamily`, `termFontSize`,
 ## File panel
 
 The "Files" tab at the bottom right browses the server over SFTP: a folder
-tree on the left, a file table on the right (with multiple selection), and
-a path bar where a path can be typed directly.
+tree on the left and a file table on the right (with multiple selection).
+The path bar defaults to a text field where you can type or paste a path
+and press Enter to open it. Relative paths are resolved from the current
+folder. Choose **Breadcrumb navigation** under
+**Options › File manager › Path bar style** to switch modes in all sessions.
+In breadcrumb mode, click a folder in the path bar to go straight to it.
+When space is tight, the ellipsis menu holds the earlier folders. Click the
+pencil to edit the path, then press Enter to open it or Escape to cancel.
 
 ### Sorting files
 
@@ -1562,24 +1570,68 @@ Read, Write and Execute for the owner, group and others, then choose OK
 to save over SFTP. The dialog edits one file or folder at a time, keeps
 special mode bits, and leaves symbolic links and folder contents alone.
 
-Delete always asks first. A folder is deleted with everything in it. Links
+Regular Delete always asks first. A folder is deleted with everything in it. Links
 are never followed: deleting a link to a folder removes the link, not the
-folder it points to. Up to 16 files of a folder are removed at the same
-time, so large folders don't wait for each round trip. Canceling the
-dialog stops a delete that is still running; what was already removed
-stays removed.
+folder it points to. Regular Delete uses SFTP and removes up to 16 files
+of a folder at the same time. Canceling the dialog stops a delete that is
+still running; what was already removed stays removed.
+
+**Options › File manager › Enable Fast Delete (rm)** turns **Delete** in
+the file table and folder tree into a submenu with **Regular Delete** and
+**Fast Delete (rm)**. The setting is off by default. Fast Delete runs
+`rm -rf` in batches over one SSH session, avoiding per-file SFTP round
+trips. The server must allow SSH command execution, provide `xargs -0`,
+`sh` and `rm`, and expose the same paths to the shell and SFTP.
+**Confirm before fast deletion** is checked by default. Clear it to start
+as soon as you choose the menu item. The dialog shows any command error.
+On older SSH servers, such as OpenSSH before 7.9, deletion may continue
+after you select Cancel.
 
 After a change the folder is listed again and a renamed or new item is
 chosen in the table. When the current folder, or one it is in, is
 renamed, the panel follows it to its new path; when it is deleted, the
 panel goes to the folder it was in.
 
+### Moving by dragging
+
+Drag a row of the file table onto a folder to move it there on the
+server, with an SFTP rename. Dragging one of the chosen rows moves all
+the chosen rows; dragging a row that isn't chosen moves that row alone.
+With a search open, only the rows it shows are chosen, so only those
+move. A folder takes the rows while they are over it, outlined, and a
+note at the bottom of the table names it:
+
+- a folder row of the table, or a link to a folder, which moves them into
+  the folder it points to, as opening it does;
+- a folder of the folder tree, also one outside the current folder;
+- the up button and the breadcrumbs of the path bar, for the folders above.
+
+A folder never goes into itself or a folder inside it, and a drop on the
+folder the rows are in does nothing. When the folder has an item of the
+same name, the items whose names are free move at once, and the panel
+asks before replacing a file, as an upload does; Cancel leaves both
+files as they were. A folder is never merged with another or replaced by
+a file, and a file never replaces a folder: such an item stays where it
+was. Links move as links. When some items can't be moved (a name taken by
+a folder, permission denied, a server that won't move across disks), a
+dialog lists each with the reason; the others stay moved. The toolbar
+shows a spinner while a move runs, and nothing else can be dragged until
+it ends. Both folders are read again afterwards, and the tree follows a
+folder that moved.
+
+Files dropped from Explorer or Finder still upload, as below. Moving
+needs the mouse: Rename doesn't take a path, so without dragging, use
+`mv` in the terminal.
+
 ### Upload and download
 
 Upload: drag files or folders from Explorer or Finder onto the file table
-(they go to the current folder) or onto a folder in the folder tree. The
-toolbar's upload button and the context menu can also choose files or a
-folder.
+(they go to the current folder) or onto a folder in the folder tree. To
+upload from the clipboard, copy files or folders in your system's file
+manager and choose Paste from the remote file table's context menu, or
+focus the table and press Cmd+V on macOS or Ctrl+V on Windows and Linux.
+The files go to the current remote folder. The toolbar's upload button
+and the context menu can also choose files or a folder.
 
 Download: select files or folders and click the download button. They are
 saved in the download folder, which is the system's Downloads folder

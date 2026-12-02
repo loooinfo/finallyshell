@@ -55,8 +55,8 @@ func (a *App) ordinaryLocalUnavailable() string {
 }
 
 // localLaunchButton keeps the existing one-click ordinary launch. Only Windows
-// gets the adjacent arrow, with the same menu in the sidebar and start page.
-func (a *App) localLaunchButton(c *ui.Context, tab *Session, compact bool) bool {
+// gets the adjacent arrow on the start page.
+func (a *App) localLaunchButton(c *ui.Context, tab *Session) bool {
 	a.initLocalAdmin()
 	reason := a.ordinaryLocalUnavailable()
 	clicked := false
@@ -65,12 +65,7 @@ func (a *App) localLaunchButton(c *ui.Context, tab *Session, compact bool) bool 
 		// MyGo does not show tooltips on Disabled elements. An enabled wrapper
 		// supplies hover only; the real button remains disabled and unfocusable.
 		ui.Row(c.Key("ordinary")).Gap(0).Shrink(0).Tooltip(reason).Children(func() {
-			var b ui.Element
-			if compact {
-				b = headerButton(c, "square-terminal", locales.LocalTerminal())
-			} else {
-				b = localButton(c)
-			}
+			b := localButton(c)
 			b.Disabled(reason != "").Description(reason)
 			if reason != "" {
 				b.Tooltip("")
@@ -81,21 +76,18 @@ func (a *App) localLaunchButton(c *ui.Context, tab *Session, compact bool) bool 
 			return
 		}
 		open := ui.Local(group, "privilege-menu", func() bool { return false })
-		a.localPrivilegeMenu(c, tab, compact, open, reason)
+		a.localPrivilegeMenu(c, tab, open, reason)
 	})
 	return clicked
 }
 
 // A menu built with MyGo's existing parts lets each disabled item keep a
 // non-interactive hover wrapper, while Disabled still controls keys and clicks.
-func (a *App) localPrivilegeMenu(c *ui.Context, tab *Session, compact bool, open *bool, reason string) {
+func (a *App) localPrivilegeMenu(c *ui.Context, tab *Session, open *bool, reason string) {
 	t := c.Theme()
 	m := ui.MenuBase(c.Key("privilege-menu"), open)
 	arrow := m.Trigger.Size(20, 24).Center().Radius(5).Shrink(0).
 		Label(locales.LocalTerminalPrivileges()).Tooltip(locales.LocalTerminalPrivileges())
-	if compact {
-		arrow.Width(12)
-	}
 	if arrow.Hovered() {
 		arrow.Background(t.Text.Alpha(0.07))
 	}
