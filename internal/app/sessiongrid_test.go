@@ -61,7 +61,7 @@ func TestSessionGridExistingMarksAndSidebarExit(t *testing.T) {
 	for i, s := range original {
 		label := s.label() + " · " + s.target()
 		if i < 2 {
-			label = "▦ " + locales.GridCell(i+1) + " · " + label
+			label = locales.GridCellBadge(i+1) + " · " + label
 		}
 		if !tt.HasText(label) {
 			t.Fatalf("missing membership mark %q; texts %q", label, tt.Texts())
@@ -71,12 +71,33 @@ func TestSessionGridExistingMarksAndSidebarExit(t *testing.T) {
 		}
 	}
 	saveShot(t, tt, "session-grid-existing-marks-zh-Hans.png")
-	if err := tt.Click("▦ " + locales.GridCell(2) + " · " + original[1].label() + " · " + original[1].target()); err != nil {
+	if err := tt.Click(locales.GridCellBadge(2) + " · " + original[1].label() + " · " + original[1].target()); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
 	if a.grid.cells[0] != original[1] || a.grid.cells[1] != original[0] {
 		t.Fatal("marked session did not swap into the chosen cell")
+	}
+	// The empty-cell entry uses the same badges, and choosing a member
+	// transfers its view rather than duplicating the connection.
+	a.setGridLayout(2, 2)
+	tt.Frame()
+	if err := tt.Click(locales.GridChoose() + " " + paneNumber(4)); err != nil {
+		t.Fatal(err)
+	}
+	openGridSubmenu(t, tt, locales.GridExisting())
+	for i := range 2 {
+		if !tt.HasText(locales.GridCellBadge(i+1)) || strings.Contains(strings.Join(tt.Texts(), "\n"), "▦") {
+			t.Fatal("empty-cell menu did not use the shared cell badge")
+		}
+	}
+	saveShot(t, tt, "session-grid-empty-existing-badges-zh-Hans.png")
+	if err := tt.Click(locales.GridCellBadge(1) + " · " + original[1].label() + " · " + original[1].target()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if a.grid.cells[3] != original[1] || a.grid.cells[0] != nil || len(a.sessions) != len(original) {
+		t.Fatal("choosing a grid member from an empty cell duplicated its view or connection")
 	}
 	a.grid.commandAll = true
 	tt.RightClickAt(rowCenter(t, tt, "web-1"))

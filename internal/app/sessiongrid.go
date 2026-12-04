@@ -510,11 +510,22 @@ func (a *App) gridChooseMenu(m *ui.Menu, index int) {
 				continue
 			}
 			n++
-			label := s.label() + " · " + s.target()
-			if cell := a.grid.index(s); cell >= 0 {
-				label = "▦ " + locales.GridCell(cell+1) + " · " + label
+			name := s.label() + " · " + s.target()
+			label, cell := name, a.grid.index(s)
+			if cell >= 0 {
+				// Keep a readable label for accessibility and native menus too.
+				label = locales.GridCellBadge(cell+1) + " · " + name
 			}
-			if m.Item(label).ID(paneNumber(int(s.ID))).Checked(a.grid.cells[index] == s).Chosen() {
+			item := m.Item(label).ID(paneNumber(int(s.ID))).Checked(a.grid.cells[index] == s)
+			if cell >= 0 {
+				item.Content(func(x ui.MenuItemContent) {
+					ui.Row(x.Context).FillWidth().MinWidth(0).Gap(8).AlignItems(ui.Center).Children(func() {
+						gridSessionBadge(x.Context, cell, x.Highlighted)
+						ui.Text(x.Context, name).SingleLine().Ellipsis("…").Grow(1).MinWidth(0).TextColor(x.Text)
+					})
+				})
+			}
+			if item.Chosen() {
 				a.grid.after = func() { a.putGridSession(index, s) }
 			}
 		}
