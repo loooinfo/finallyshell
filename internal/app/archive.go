@@ -65,9 +65,9 @@ func (a *App) pickAndUploadArchive(s *Session, dir string) {
 	if s.sftp == nil || dir == "" {
 		return
 	}
-	title := locales.ChooseArchiveUpload()
+	title, parent := locales.ChooseArchiveUpload(), a.here()
 	go func() {
-		paths, err := a.plat.OpenFiles(title, true)
+		paths, err := a.plat.OpenFiles(parent, title, true)
 		if err != nil || len(paths) == 0 {
 			return
 		}
@@ -106,7 +106,19 @@ func (t *transferJob) currentLine(c *ui.Context) {
 func transferErrorText(err error) string {
 	var bad *remotefs.WindowsNameError
 	var damaged *remotefs.DamagedArchiveError
+	var unsupported *remotefs.UnsupportedFileError
+	var unsafeName *remotefs.UnsafeClipboardNameError
+	var nameConflict *remotefs.ClipboardNameConflictError
+	var clipboard clipboardWriteError
 	switch {
+	case errors.As(err, &clipboard):
+		return locales.FileCopyClipboardError(clipboard.err.Error())
+	case errors.As(err, &unsupported):
+		return locales.FileCopyUnsupported(unsupported.Path)
+	case errors.As(err, &unsafeName):
+		return locales.FileCopyUnsafeName(unsafeName.Name)
+	case errors.As(err, &nameConflict):
+		return locales.FileCopyNameConflict(nameConflict.Path)
 	case errors.As(err, &damaged):
 		return locales.ArchiveDamaged(damaged.Err.Error())
 	case errors.As(err, &bad):
@@ -146,7 +158,7 @@ func skippedLinesOf(c *ui.Context, s remotefs.SkippedLinks) {
 func (a *App) canRetryOverSFTP(t *transferJob) bool {
 	s := t.sess
 	return t.archive && t.state == transferFailed &&
-		slices.Contains(a.sessions, s) && s.status == statusConnected && s.sftp != nil
+		a.isOpen(s) && s.status == statusConnected && s.sftp != nil
 }
 
 // retryOverSFTP replaces the failed archive transfer t with plain SFTP

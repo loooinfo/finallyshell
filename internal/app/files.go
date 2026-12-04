@@ -130,47 +130,52 @@ func (a *App) listDir(s *Session, dir string, quiet bool) {
 			if s.sftp != sc || f.listRequest != request {
 				return
 			}
-			f.loading = false
-			if err != nil {
-				if !quiet {
-					f.err = &dirError{dir, err}
-					if !a.settings.FilePathBreadcrumbs {
-						f.pathEdit = f.cwd
-					}
-				}
-				return
-			}
-			f.err = nil
-			f.setEntries(dir, entries)
-			if f.reveal != "" && !slices.ContainsFunc(f.shown, func(e remotefs.Entry) bool { return e.Name == f.reveal }) &&
-				slices.ContainsFunc(f.entries, func(e remotefs.Entry) bool { return e.Name == f.reveal }) {
-				// The file just made or renamed doesn't match the search:
-				// show the whole folder rather than hide it.
-				f.closeSearch()
-				f.rows()
-			}
-			if i := slices.IndexFunc(f.shown, func(e remotefs.Entry) bool { return e.Name == f.reveal }); f.reveal != "" && i >= 0 {
-				f.chosen.Clear()
-				f.chosen.Add(f.reveal)
-				f.row = i
-				f.table.ScrollIntoView(i)
-			}
-			f.reveal = ""
-			// Open the tree down to the directory.
-			for p := dir; ; p = path.Dir(p) {
-				f.tree.Open.Add(p)
-				if p == "/" {
-					break
-				}
-			}
-			for p := path.Dir(dir); p != "/" && f.subdirs[p] == nil; p = path.Dir(p) {
-				a.loadSubdirs(s, p)
-			}
-			if dir != "/" && f.subdirs["/"] == nil {
-				a.loadSubdirs(s, "/")
-			}
+			a.dirLoaded(s, dir, entries, err, quiet)
 		})
 	}()
+}
+
+func (a *App) dirLoaded(s *Session, dir string, entries []remotefs.Entry, err error, quiet bool) {
+	f := &s.files
+	f.loading = false
+	if err != nil {
+		if !quiet {
+			f.err = &dirError{dir, err}
+			if !a.settings.FilePathBreadcrumbs {
+				f.pathEdit = f.cwd
+			}
+		}
+		return
+	}
+	f.err = nil
+	f.setEntries(dir, entries)
+	if f.reveal != "" && !slices.ContainsFunc(f.shown, func(e remotefs.Entry) bool { return e.Name == f.reveal }) &&
+		slices.ContainsFunc(f.entries, func(e remotefs.Entry) bool { return e.Name == f.reveal }) {
+		// The file just made or renamed doesn't match the search:
+		// show the whole folder rather than hide it.
+		f.closeSearch()
+		f.rows()
+	}
+	if i := slices.IndexFunc(f.shown, func(e remotefs.Entry) bool { return e.Name == f.reveal }); f.reveal != "" && i >= 0 {
+		f.chosen.Clear()
+		f.chosen.Add(f.reveal)
+		f.row = i
+		f.table.ScrollIntoView(i)
+	}
+	f.reveal = ""
+	// Open the tree down to the directory.
+	for p := dir; ; p = path.Dir(p) {
+		f.tree.Open.Add(p)
+		if p == "/" {
+			break
+		}
+	}
+	for p := path.Dir(dir); p != "/" && f.subdirs[p] == nil; p = path.Dir(p) {
+		a.loadSubdirs(s, p)
+	}
+	if dir != "/" && f.subdirs["/"] == nil {
+		a.loadSubdirs(s, "/")
+	}
 }
 
 // refreshIfShowing lists dir again when the session shows it.
@@ -428,6 +433,9 @@ func (a *App) fileTable(c *ui.Context, s *Session) {
 		if del && f.chosen.Len() > 0 {
 			a.deleteChosen(s, false)
 		}
+		if f.table.Shortcut(c, ui.Cmd, ui.KeyC) && !c.ShortcutRepeated() {
+			a.copyRemoteFiles(s, f.chosenNames())
+		}
 		menu := func(m *ui.Menu) {
 			names := f.chosenNames()
 			if e, ok := f.entry(names); ok && editable(e) {
@@ -438,6 +446,9 @@ func (a *App) fileTable(c *ui.Context, s *Session) {
 			}
 			a.downloadMenuItems(m, s, names)
 			m.Separator()
+			if m.Item(locales.Copy()).Shortcut(ui.Cmd, ui.KeyC).Disabled(!canPaste || len(names) == 0).Chosen() {
+				a.copyRemoteFiles(s, names)
+			}
 			if m.Item(locales.RightClickPaste()).Shortcut(ui.Cmd, ui.KeyV).Disabled(!canPaste).Chosen() {
 				pasteFiles()
 			}

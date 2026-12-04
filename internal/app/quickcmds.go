@@ -136,9 +136,9 @@ func (a *App) quickSession() (*Session, bool) {
 func (a *App) sendQuick(c *ui.Context, s *Session, cmd *config.QuickCommand) {
 	lines := config.QuickCommandLines(cmd.Text)
 	send := func(t *Session) {
-		for i, line := range lines {
-			a.sendLine(t, line, cmd.Enter || i < len(lines)-1)
-		}
+		sendQuickLines(lines, cmd.Enter, func(line string, enter bool) {
+			a.sendLine(t, line, enter)
+		})
 	}
 	a.sendToTargets(s, send, func() {
 		if s != nil && barLive(s) && a.drawing == nil && a.terminalShown() {
@@ -146,6 +146,13 @@ func (a *App) sendQuick(c *ui.Context, s *Session, cmd *config.QuickCommand) {
 		}
 	})
 	c.Invalidate()
+}
+
+// sendQuickLines applies the saved command's Enter option to its last line.
+func sendQuickLines(lines []string, enter bool, send func(line string, enter bool)) {
+	for i, line := range lines {
+		send(line, enter || i < len(lines)-1)
+	}
 }
 
 // barLine is the line "Put in the command bar" puts there: the command's
@@ -167,7 +174,7 @@ func (a *App) putInBar(c *ui.Context, s *Session, line string) {
 		if i := slices.Index(a.sessions, s); i >= 0 {
 			a.active = i
 		}
-		a.plat.FocusWindow(WindowMain)
+		a.plat.FocusWindow(a.kind)
 		a.redraw()
 	}
 	s.panelMax = false
@@ -375,6 +382,7 @@ func (a *App) askDeleteGroup(g *config.QuickGroup) {
 		Detail:  locales.QuickDeleteGroupDetail(),
 		OK:      locales.Delete(),
 		Cancel:  locales.Cancel(),
+		Parent:  a.here(),
 	}
 	id := g.ID
 	go func() {
@@ -396,6 +404,7 @@ func (a *App) askDeleteQuick(cmd *config.QuickCommand) {
 		Detail:  locales.QuickDeleteDetail(),
 		OK:      locales.Delete(),
 		Cancel:  locales.Cancel(),
+		Parent:  a.here(),
 	}
 	id := cmd.ID
 	go func() {

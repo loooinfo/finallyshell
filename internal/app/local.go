@@ -77,7 +77,7 @@ func (a *App) openLocal(tab *Session) {
 	if tab != nil {
 		a.cancelAdminLaunch(tab, false)
 	}
-	if tab != nil && tab.isNewTab() && !tab.isPanelTab() && slices.Contains(a.sessions, tab) {
+	if tab != nil && tab.isNewTab() && !tab.isPanelTab() && a.isOpen(tab) {
 		tab.local = true
 		a.active = slices.Index(a.sessions, tab)
 		a.connectLocal(tab)
@@ -227,7 +227,7 @@ func (a *App) localShellOption(c *ui.Context) {
 // localQuitCounts are the sessions quitting ends: servers' connected or
 // connecting, and local terminals whose program runs.
 func (a *App) localQuitCounts() (remote, local int) {
-	for _, s := range a.sessions {
+	for _, s := range a.everySession() {
 		if s.status != statusConnected && s.status != statusConnecting {
 			continue
 		}

@@ -24,6 +24,7 @@ type localAdminState struct {
 
 type adminLaunch struct {
 	s      *Session
+	win    *mainWin
 	cancel context.CancelFunc
 }
 
@@ -139,7 +140,8 @@ func (a *App) cancelAdminLaunch(s *Session, all bool) {
 }
 
 // launchAdmin snapshots settings on the UI thread, waits for UAC off it, and
-// hands results back only while this exact request is still current.
+// hands results back in the session's current window, or the window that
+// requested a new row, only while this exact request and its window are live.
 func (a *App) launchAdmin(s *Session, count int, done func([]localterm.Process, error)) {
 	a.initLocalAdmin()
 	if !a.localAdmin.supported {
@@ -165,7 +167,7 @@ func (a *App) launchAdmin(s *Session, count int, done func([]localterm.Process, 
 		return
 	}
 	ctx, cancel := context.WithCancel(context.Background())
-	l := &adminLaunch{s: s, cancel: cancel}
+	l := &adminLaunch{s: s, win: a.mainWin, cancel: cancel}
 	a.localAdmin.pending = l
 	start := a.localAdmin.start
 	go func() {
@@ -186,7 +188,11 @@ func (a *App) launchAdmin(s *Session, count int, done func([]localterm.Process, 
 			stops = append(stops, context.AfterFunc(ctx, func() { proc.Close() }))
 		}
 		a.post(func() {
-			valid := a.localAdmin.pending == l && ctx.Err() == nil
+			w := l.win
+			if s != nil {
+				w = a.winOf(s)
+			}
+			valid := a.localAdmin.pending == l && ctx.Err() == nil && slices.Contains(a.wins, w)
 			for _, stop := range stops {
 				if !stop() {
 					valid = false
@@ -198,12 +204,15 @@ func (a *App) launchAdmin(s *Session, count int, done func([]localterm.Process, 
 				}
 			}
 			if !valid {
+				if a.localAdmin.pending == l {
+					a.localAdmin.pending = nil
+				}
 				cancel()
 				return
 			}
 			a.localAdmin.pending = nil
 			defer cancel()
-			done(processes, err)
+			a.in(w, func() { done(processes, err) })
 		})
 	}()
 }
@@ -221,7 +230,7 @@ func (a *App) openAdminLocal(tab *Session) {
 			a.notify(adminError(err))
 			return
 		}
-		if tab != nil && (!slices.Contains(a.sessions, tab) || !tab.isNewTab()) {
+		if tab != nil && (!a.isOpen(tab) || !tab.isNewTab()) {
 			procs[0].Close()
 			return
 		}
@@ -266,19 +275,21 @@ func (a *App) adminTerminal(s *Session, p *pane, proc localterm.Process) (*termi
 	opts.OnExit = func(int) {
 		proc.Close()
 		a.post(func() {
-			if p.term != term {
-				return
-			}
-			if err := proc.Err(); err != nil {
-				if s.split() {
-					a.paneExited(s, p)
-					a.notify(adminError(err))
-				} else {
-					s.status, s.err = statusFailed, &localStartError{program: locales.LocalAdministrator(), err: err}
+			a.inWindowOf(s, func() {
+				if p.term != term {
+					return
 				}
-				return
-			}
-			a.paneExited(s, p)
+				if err := proc.Err(); err != nil {
+					if s.split() {
+						a.paneExited(s, p)
+						a.notify(adminError(err))
+					} else {
+						s.status, s.err = statusFailed, &localStartError{program: locales.LocalAdministrator(), err: err}
+					}
+					return
+				}
+				a.paneExited(s, p)
+			})
 		})
 	}
 	returnTerm, err := terminal.New(opts)
@@ -301,7 +312,7 @@ func (a *App) reconnectAdminLocal(s *Session) {
 			a.notify(adminError(err))
 			return
 		}
-		if !slices.Contains(a.sessions, s) || !s.localElevated {
+		if !a.isOpen(s) || !s.localElevated {
 			for _, proc := range procs {
 				proc.Close()
 			}
@@ -350,7 +361,7 @@ func (a *App) splitAdminLocal(s *Session, at, p *pane, dir splitDir) {
 			a.notify(adminError(err))
 			return
 		}
-		if !slices.Contains(a.sessions, s) || !canSplit(s) || !s.panes.has(at) || at.term != previous {
+		if !a.isOpen(s) || !canSplit(s) || !s.panes.has(at) || at.term != previous {
 			procs[0].Close()
 			return
 		}

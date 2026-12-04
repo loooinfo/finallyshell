@@ -13,6 +13,33 @@ import (
 	"finallyshell/internal/config"
 )
 
+func TestSyncQuickCommandsKeepLoginCommandReference(t *testing.T) {
+	r := &memRemote{}
+	one := newDevice(t, r)
+	h := one.addHost("server", "work")
+	h.LoginCommandID = "login"
+	one.a.quick().Commands = []*config.QuickCommand{{ID: "login", Text: "cd /srv/app", Enter: true}}
+	if err := one.a.saveQuick(); err != nil {
+		t.Fatal(err)
+	}
+	one.sync(t)
+	two := newDevice(t, r)
+	two.sync(t)
+	imported := two.a.hosts.Host("server")
+	if imported == nil || imported.LoginCommandID != "login" || two.a.quick().Command(imported.LoginCommandID) == nil {
+		t.Fatal("synced host lost its login command or command reference")
+	}
+	two.a.quick().Command("login").Text = "cd /srv/release"
+	if err := two.a.saveQuick(); err != nil {
+		t.Fatal(err)
+	}
+	two.sync(t)
+	one.sync(t)
+	if h.LoginCommandID != "login" || one.a.quick().Command(h.LoginCommandID).Text != "cd /srv/release" {
+		t.Fatal("updating the synced command broke its host's login reference")
+	}
+}
+
 func TestSyncQuickCommandsSaveFailureDuringSync(t *testing.T) {
 	r := &memRemote{}
 	one := newDevice(t, r)
