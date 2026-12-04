@@ -11384,21 +11384,21 @@ func (msgs Messages) LocalAdminFailed(error string) string {
 	return Catalog.Format(msgs.locale, "localAdminFailed", map[string]any{"error": error})
 }
 
-// GridTitle says "Multi-session split"
+// GridTitle says "Session grid"
 // in the language the app shows.
 func GridTitle() string { return In(i18n.Locale()).GridTitle() }
 
-// GridTitle says "Multi-session split"
+// GridTitle says "Session grid"
 // in the language of msgs.
 func (msgs Messages) GridTitle() string {
 	return Catalog.Format(msgs.locale, "gridTitle", nil)
 }
 
-// GridSettings says "Session split settings"
+// GridSettings says "Session grid settings"
 // in the language the app shows.
 func GridSettings() string { return In(i18n.Locale()).GridSettings() }
 
-// GridSettings says "Session split settings"
+// GridSettings says "Session grid settings"
 // in the language of msgs.
 func (msgs Messages) GridSettings() string {
 	return Catalog.Format(msgs.locale, "gridSettings", nil)
@@ -11484,21 +11484,21 @@ func (msgs Messages) GridSingle() string {
 	return Catalog.Format(msgs.locale, "gridSingle", nil)
 }
 
-// GridReturn says "Return to split view"
+// GridReturn says "Return to session grid"
 // in the language the app shows.
 func GridReturn() string { return In(i18n.Locale()).GridReturn() }
 
-// GridReturn says "Return to split view"
+// GridReturn says "Return to session grid"
 // in the language of msgs.
 func (msgs Messages) GridReturn() string {
 	return Catalog.Format(msgs.locale, "gridReturn", nil)
 }
 
-// GridExit says "Close multi-session split"
+// GridExit says "Close session grid"
 // in the language the app shows.
 func GridExit() string { return In(i18n.Locale()).GridExit() }
 
-// GridExit says "Close multi-session split"
+// GridExit says "Close session grid"
 // in the language of msgs.
 func (msgs Messages) GridExit() string {
 	return Catalog.Format(msgs.locale, "gridExit", nil)
@@ -11584,11 +11584,11 @@ func (msgs Messages) GridReplace() string {
 	return Catalog.Format(msgs.locale, "gridReplace", nil)
 }
 
-// GridRemove says "Remove from split view"
+// GridRemove says "Remove from session grid"
 // in the language the app shows.
 func GridRemove() string { return In(i18n.Locale()).GridRemove() }
 
-// GridRemove says "Remove from split view"
+// GridRemove says "Remove from session grid"
 // in the language of msgs.
 func (msgs Messages) GridRemove() string {
 	return Catalog.Format(msgs.locale, "gridRemove", nil)
@@ -11604,21 +11604,21 @@ func (msgs Messages) GridZoom() string {
 	return Catalog.Format(msgs.locale, "gridZoom", nil)
 }
 
-// GridRestore says "Restore split view"
+// GridRestore says "Restore session grid"
 // in the language the app shows.
 func GridRestore() string { return In(i18n.Locale()).GridRestore() }
 
-// GridRestore says "Restore split view"
+// GridRestore says "Restore session grid"
 // in the language of msgs.
 func (msgs Messages) GridRestore() string {
 	return Catalog.Format(msgs.locale, "gridRestore", nil)
 }
 
-// GridAdd says "Place in split view"
+// GridAdd says "Place in session grid"
 // in the language the app shows.
 func GridAdd() string { return In(i18n.Locale()).GridAdd() }
 
-// GridAdd says "Place in split view"
+// GridAdd says "Place in session grid"
 // in the language of msgs.
 func (msgs Messages) GridAdd() string {
 	return Catalog.Format(msgs.locale, "gridAdd", nil)
@@ -11724,21 +11724,21 @@ func (msgs Messages) GridCommandCurrent() string {
 	return Catalog.Format(msgs.locale, "gridCommandCurrent", nil)
 }
 
-// GridCommandAll says "All currently visible split sessions"
+// GridCommandAll says "All visible grid sessions"
 // in the language the app shows.
 func GridCommandAll() string { return In(i18n.Locale()).GridCommandAll() }
 
-// GridCommandAll says "All currently visible split sessions"
+// GridCommandAll says "All visible grid sessions"
 // in the language of msgs.
 func (msgs Messages) GridCommandAll() string {
 	return Catalog.Format(msgs.locale, "gridCommandAll", nil)
 }
 
-// GridCommandAllCount says "All currently visible split sessions ({number})"
+// GridCommandAllCount says "All visible grid sessions ({number})"
 // in the language the app shows.
 func GridCommandAllCount(number int) string { return In(i18n.Locale()).GridCommandAllCount(number) }
 
-// GridCommandAllCount says "All currently visible split sessions ({number})"
+// GridCommandAllCount says "All visible grid sessions ({number})"
 // in the language of msgs.
 func (msgs Messages) GridCommandAllCount(number int) string {
 	return Catalog.Format(msgs.locale, "gridCommandAllCount", map[string]any{"number": number})

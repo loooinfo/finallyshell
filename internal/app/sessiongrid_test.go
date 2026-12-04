@@ -1043,127 +1043,131 @@ func TestSessionGridClosePaneWhilePanelIsCovered(t *testing.T) {
 }
 
 func TestSessionGridScreenshotsAndControls(t *testing.T) {
-	a, p := testApp(t)
-	p.SetLocale("zh-Hans")
-	names := []string{"web-1", "db-1", "cache-1", "日志监控", "本地终端", "管理员终端", "backup", "staging"}
-	for i, name := range names {
-		s := demoSession(a, name, fmt.Sprintf("10.0.0.%d", i+11))
-		if i == 4 || i == 5 {
-			s.Host, s.local, s.localElevated = nil, true, i == 5
-			s.setName(name)
-		}
-		done := make(chan struct{})
-		opts := a.terminalOptions(s.Host)
-		opts.Conn = idleConn{done}
-		term, err := terminal.New(opts)
-		if err != nil {
-			t.Fatal(err)
-		}
-		t.Cleanup(func() { term.Close(); close(done) })
-		s.setTerm(term)
-		term.Feed([]byte(fmt.Sprintf("\x1b[1;32m%s\x1b[0m  独立会话\r\n$ uptime\r\n 10:32:41 up 18 days, load: 0.12, 0.09, 0.06\r\n$ ", name)))
-	}
-	a.active = 0
-	tt := ui.NewTester(a.View, 1440, 900)
-	tt.SetLocale("zh-Hans")
-	tt.SetScale(1.5)
-	tt.SetDark(true)
-	p.tt = tt
-	tt.Frame()
-	// The ordinary session's command-bar entry opens a real grid.
-	if err := tt.Click(locales.GridTitle()); err != nil {
-		t.Fatal(err)
-	}
-	if err := tt.ChooseMenuItem(locales.GridFour()); err != nil {
-		t.Fatal(err)
-	}
-	tt.Frame()
-	if !a.grid.enabled() || len(a.grid.cells) != 4 {
-		t.Fatal("grid entry failed")
-	}
-	for _, n := range []int{4, 6, 8} {
-		a.setGridLayout(2, n/2)
-		for i := range n {
-			a.putGridSession(i, a.sessions[i])
-		}
-		a.focusGridCell(0, true)
-		tt.Frame()
-		saveShot(t, tt, fmt.Sprintf("session-grid-%d-zh-Hans.png", n))
-	}
-	revealGridHeader(t, tt, 6)
-	saveShot(t, tt, "session-grid-8-hover-zh-Hans.png")
-	a.grid.titles = true
-	tt.Frame()
-	saveShot(t, tt, "session-grid-8-titles-zh-Hans.png")
-	a.grid.titles = false
-	tt.Move(500, 850)
-	tt.Frame()
-	clickButton(t, tt, locales.GridFocusMode())
-	tt.Frame()
-	if !a.grid.concentrated || tt.HasText(locales.SessionsTitle(8)) {
-		t.Fatal("focus mode did not hide the surrounding panels")
-	}
-	saveShot(t, tt, "session-grid-8-focus-zh-Hans.png")
-	// Test the real divider gesture and double-click reset.
-	r1, r2 := groupRect(t, tt, locales.GridCell(1)), groupRect(t, tt, locales.GridCell(2))
-	x, y := (r1.X+r1.W+r2.X)/2, r1.Y+r1.H/2
-	tt.Press(x, y)
-	tt.Move(x+40, y)
-	tt.Frame()
-	tt.Release(x+40, y)
-	tt.Frame()
-	if a.grid.colSize[0] == 25 {
-		t.Fatal("divider did not move")
-	}
-	r1, r2 = groupRect(t, tt, locales.GridCell(1)), groupRect(t, tt, locales.GridCell(2))
-	x = (r1.X + r1.W + r2.X) / 2
-	tt.ClickAt(x, y)
-	tt.ClickAt(x, y)
-	tt.Frame()
-	if a.grid.colSize[0] != 25 {
-		t.Fatalf("double-click reset: %v", a.grid.colSize)
-	}
-	r := groupRect(t, tt, locales.GridCell(1))
-	tt.Move(r.X+r.W-8, r.Y+6)
-	tt.Frame()
-	clickButton(t, tt, locales.GridZoom())
-	tt.Frame()
-	if !a.grid.zoomed {
-		t.Fatal("zoom button failed")
-	}
-	r = groupRect(t, tt, locales.GridCell(1))
-	tt.Move(r.X+r.W-8, r.Y+6)
-	tt.Frame()
-	clickButton(t, tt, locales.GridRestore())
-	tt.Frame()
-	if a.grid.zoomed {
-		t.Fatal("restore button failed")
-	}
-	clickButton(t, tt, locales.GridShowPanels())
-	tt.Frame()
-	if a.grid.concentrated || !tt.HasText(locales.SessionsTitle(8)) {
-		t.Fatal("restoring panels failed")
-	}
-	// Dense layouts retain usable controls in a smaller window too.
-	small := ui.NewTester(a.View, 1000, 700)
-	small.SetLocale("zh-Hans")
-	small.SetDark(true)
-	p.tt = small
-	small.Frame()
-	for i := range 8 {
-		r := groupRect(t, small, locales.GridCell(i+1))
-		if r.W < 100 || r.H < 100 {
-			t.Fatalf("small-window cell %d is unusable: %v", i, r)
-		}
-	}
-	if err := small.Click(locales.GridSettings()); err != nil {
-		t.Fatal(err)
-	}
-	if err := small.ChooseMenuItem(locales.GridExit()); err != nil {
-		t.Fatal(err)
-	}
-	small.Frame()
-	if a.grid.enabled() || len(a.sessions) != 8 || a.current() == nil || a.current().term() == nil {
-		t.Fatal("exiting the grid closed sessions")
+	for _, lang := range []string{"en", "zh-Hans"} {
+		t.Run(lang, func(t *testing.T) {
+			a, p := testApp(t)
+			p.SetLocale(lang)
+			names := []string{"web-1", "db-1", "cache-1", "logs", locales.LocalTerminal(), locales.LocalAdministrator(), "backup", "staging"}
+			for i, name := range names {
+				s := demoSession(a, name, fmt.Sprintf("10.0.0.%d", i+11))
+				if i == 4 || i == 5 {
+					s.Host, s.local, s.localElevated = nil, true, i == 5
+					s.setName(name)
+				}
+				done := make(chan struct{})
+				opts := a.terminalOptions(s.Host)
+				opts.Conn = idleConn{done}
+				term, err := terminal.New(opts)
+				if err != nil {
+					t.Fatal(err)
+				}
+				t.Cleanup(func() { term.Close(); close(done) })
+				s.setTerm(term)
+				term.Feed([]byte(fmt.Sprintf("\x1b[1;32m%s\x1b[0m\r\n$ uptime\r\n 10:32:41 up 18 days, load: 0.12, 0.09, 0.06\r\n$ ", name)))
+			}
+			a.active = 0
+			tt := ui.NewTester(a.View, 1440, 900)
+			tt.SetLocale(lang)
+			tt.SetScale(2)
+			tt.SetDark(true)
+			p.tt = tt
+			tt.Frame()
+			// The ordinary session's command-bar entry opens a real grid.
+			if err := tt.Click(locales.GridTitle()); err != nil {
+				t.Fatal(err)
+			}
+			if err := tt.ChooseMenuItem(locales.GridFour()); err != nil {
+				t.Fatal(err)
+			}
+			tt.Frame()
+			if !a.grid.enabled() || len(a.grid.cells) != 4 {
+				t.Fatal("grid entry failed")
+			}
+			for _, n := range []int{4, 6, 8} {
+				a.setGridLayout(2, n/2)
+				for i := range n {
+					a.putGridSession(i, a.sessions[i])
+				}
+				a.focusGridCell(0, true)
+				tt.Frame()
+				saveShot(t, tt, fmt.Sprintf("session-grid-%d-%s.png", n, lang))
+			}
+			revealGridHeader(t, tt, 6)
+			saveShot(t, tt, "session-grid-8-hover-"+lang+".png")
+			a.grid.titles = true
+			tt.Frame()
+			saveShot(t, tt, "session-grid-8-titles-"+lang+".png")
+			a.grid.titles = false
+			tt.Move(500, 850)
+			tt.Frame()
+			clickButton(t, tt, locales.GridFocusMode())
+			tt.Frame()
+			if !a.grid.concentrated || tt.HasText(locales.SessionsTitle(8)) {
+				t.Fatal("focus mode did not hide the surrounding panels")
+			}
+			saveShot(t, tt, "session-grid-8-focus-"+lang+".png")
+			// Test the real divider gesture and double-click reset.
+			r1, r2 := groupRect(t, tt, locales.GridCell(1)), groupRect(t, tt, locales.GridCell(2))
+			x, y := (r1.X+r1.W+r2.X)/2, r1.Y+r1.H/2
+			tt.Press(x, y)
+			tt.Move(x+40, y)
+			tt.Frame()
+			tt.Release(x+40, y)
+			tt.Frame()
+			if a.grid.colSize[0] == 25 {
+				t.Fatal("divider did not move")
+			}
+			r1, r2 = groupRect(t, tt, locales.GridCell(1)), groupRect(t, tt, locales.GridCell(2))
+			x = (r1.X + r1.W + r2.X) / 2
+			tt.ClickAt(x, y)
+			tt.ClickAt(x, y)
+			tt.Frame()
+			if a.grid.colSize[0] != 25 {
+				t.Fatalf("double-click reset: %v", a.grid.colSize)
+			}
+			r := groupRect(t, tt, locales.GridCell(1))
+			tt.Move(r.X+r.W-8, r.Y+6)
+			tt.Frame()
+			clickButton(t, tt, locales.GridZoom())
+			tt.Frame()
+			if !a.grid.zoomed {
+				t.Fatal("zoom button failed")
+			}
+			r = groupRect(t, tt, locales.GridCell(1))
+			tt.Move(r.X+r.W-8, r.Y+6)
+			tt.Frame()
+			clickButton(t, tt, locales.GridRestore())
+			tt.Frame()
+			if a.grid.zoomed {
+				t.Fatal("restore button failed")
+			}
+			clickButton(t, tt, locales.GridShowPanels())
+			tt.Frame()
+			if a.grid.concentrated || !tt.HasText(locales.SessionsTitle(8)) {
+				t.Fatal("restoring panels failed")
+			}
+			// Dense layouts retain usable controls in a smaller window too.
+			small := ui.NewTester(a.View, 1000, 700)
+			small.SetLocale(lang)
+			small.SetDark(true)
+			p.tt = small
+			small.Frame()
+			for i := range 8 {
+				r := groupRect(t, small, locales.GridCell(i+1))
+				if r.W < 100 || r.H < 100 {
+					t.Fatalf("small-window cell %d is unusable: %v", i, r)
+				}
+			}
+			if err := small.Click(locales.GridSettings()); err != nil {
+				t.Fatal(err)
+			}
+			if err := small.ChooseMenuItem(locales.GridExit()); err != nil {
+				t.Fatal(err)
+			}
+			small.Frame()
+			if a.grid.enabled() || len(a.sessions) != 8 || a.current() == nil || a.current().term() == nil {
+				t.Fatal("exiting the grid closed sessions")
+			}
+		})
 	}
 }
