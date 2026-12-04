@@ -9,7 +9,17 @@ import (
 // terminalArea shows the active session's terminal, its panes, or what
 // keeps it from showing.
 func (a *App) terminalArea(c *ui.Context) {
-	s := a.current()
+	if a.grid.enabled() {
+		a.gridArea(c)
+		return
+	}
+	defer a.finishGridAction()
+	a.sessionTerminal(c, a.current(), true)
+}
+
+// sessionTerminal draws a session without changing the window's selection.
+// The grid shares one command bar, for the selected session only.
+func (a *App) sessionTerminal(c *ui.Context, s *Session, bar bool) {
 	if s == nil || s.isNewTab() {
 		a.startPage(c, s)
 		return
@@ -17,22 +27,26 @@ func (a *App) terminalArea(c *ui.Context) {
 	colors := a.termColors()
 	termText := colors.Foreground
 	area := ui.Column(c.Key(s.ID)).Fill().Background(colors.Background)
-	a.reconnectShortcut(area, s)
+	if !a.grid.shown() || a.current() == s {
+		a.reconnectShortcut(area, s)
+	}
 	area.Children(func() {
-		a.localAdminHeader(c, s)
+		if bar {
+			a.localAdminHeader(c, s)
+		}
 		if s.status != statusConnected {
 			a.statusBanner(c, s)
 		}
 		if s.term() != nil {
 			a.paneArea(c, s)
-			if a.commandBarOn() {
+			if bar && a.commandBarOn() {
 				a.commandBar(c, s)
 			}
 			return
 		}
 		connecting := s.status == statusConnecting
 		msg := ui.Column(c.Key(connecting)).Grow(1).Center().Gap(12)
-		if !connecting {
+		if !connecting && (!a.grid.shown() || a.current() == s) {
 			// For the key that connects again.
 			msg.Focusable().FocusRing(false).AutoFocus()
 		}
@@ -44,7 +58,7 @@ func (a *App) terminalArea(c *ui.Context) {
 				ui.Text(c, s.statusText()).TextColor(termText).FontSize(15)
 			}
 		})
-		if a.commandBarOn() {
+		if bar && a.commandBarOn() {
 			a.commandBar(c, s) // disabled, until the shell is there
 		}
 	})

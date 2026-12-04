@@ -543,14 +543,14 @@ func (a *App) shortcuts(c *ui.Context) {
 		a.splitPane(cur, splitDown)
 	case split && pressed(scZoomPane):
 		a.toggleZoom(cur)
-	case split && pressed(scFocusPaneLeft):
-		a.movePaneFocus(cur, paneLeft)
-	case split && pressed(scFocusPaneRight):
-		a.movePaneFocus(cur, paneRight)
-	case split && pressed(scFocusPaneUp):
-		a.movePaneFocus(cur, paneUp)
-	case split && pressed(scFocusPaneDown):
-		a.movePaneFocus(cur, paneDown)
+	case (split || a.grid.shown()) && pressed(scFocusPaneLeft):
+		a.moveTerminalFocus(cur, paneLeft)
+	case (split || a.grid.shown()) && pressed(scFocusPaneRight):
+		a.moveTerminalFocus(cur, paneRight)
+	case (split || a.grid.shown()) && pressed(scFocusPaneUp):
+		a.moveTerminalFocus(cur, paneUp)
+	case (split || a.grid.shown()) && pressed(scFocusPaneDown):
+		a.moveTerminalFocus(cur, paneDown)
 	case split && pressed(scMovePaneLeft):
 		a.swapPane(cur, paneLeft)
 	case split && pressed(scMovePaneRight):

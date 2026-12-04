@@ -1893,5 +1893,55 @@
   "localAdminUnavailable": "Administrator terminals are available on Windows only.",
   "localAdminWaiting": "An administrator terminal is already waiting for authorization.",
   "localAdminCanceled": "Administrator authorization was canceled.",
-  "localAdminFailed": "Could not open administrator terminal: {error}"
+  "localAdminFailed": "Could not open administrator terminal: {error}",
+  "gridTitle": "Multi-session split",
+  "gridHorizontal": "Side by side",
+  "gridVertical": "Top and bottom",
+  "gridFour": "4 cells (2 × 2)",
+  "gridSix": "6 cells (2 × 3)",
+  "gridEight": "8 cells (2 × 4)",
+  "gridRotate": "Rotate layout",
+  "gridEqualize": "Equalize cells",
+  "gridSingle": "View this session alone",
+  "gridReturn": "Return to split view",
+  "gridExit": "Exit multi-session split",
+  "gridFocusMode": "Hide sidebars and panels",
+  "gridShowPanels": "Show sidebars and panels",
+  "gridChoose": "Choose session",
+  "gridExisting": "Open sessions",
+  "gridNewConnection": "Connect to saved host",
+  "gridEmpty": "Drag a session here",
+  "gridEmptyNote": "Or choose an open session or saved connection",
+  "gridReplace": "Choose or replace session",
+  "gridRemove": "Remove from split view",
+  "gridZoom": "Enlarge this cell",
+  "gridRestore": "Restore split view",
+  "gridAdd": "Place in split view",
+  "gridPending": "Waiting for connection credentials…",
+  "gridNoSessions": "No other sessions in this window",
+  "gridHint": "Panels and commands follow the selected cell",
+  "gridCell": "Cell {number}",
+  "gridInCell": "Shown in cell {number}",
+  "@gridCell": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "@gridInCell": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "gridCommandTarget": "Send to: {name}",
+  "@gridCommandTarget": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

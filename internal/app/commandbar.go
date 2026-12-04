@@ -139,12 +139,21 @@ func (a *App) commandBar(c *ui.Context, s *Session) {
 		if s.split() {
 			placeholder = locales.CmdBarFocusedPane()
 		}
+		if a.grid.shown() {
+			placeholder = locales.GridCell(a.grid.focus+1) + " · " + locales.GridCommandTarget(s.label())
+			if s.split() {
+				placeholder += " · " + locales.CmdBarFocusedPane()
+			}
+		}
 		input.Placeholder(placeholder)
 		if a.historyOn() {
 			// FinalShell's History button, at the bar's end.
 			button = ui.Button(c, locales.CmdBarHistory()).Shrink(0).Disabled(!live).Clicked()
 		}
 		a.splitButton(c, s) // the panes' menu (paneview.go)
+		if !a.grid.enabled() {
+			a.gridButton(c)
+		}
 	})
 	if !live {
 		b.popup, b.focused = popupNone, false

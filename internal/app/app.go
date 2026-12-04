@@ -159,8 +159,9 @@ type mainWin struct {
 	sessions []*Session // new tabs included
 	active   int
 	sessList ui.ListState
-	listDrop listDrop   // a session row dragged over the list (sessiondrag.go)
-	start    startState // the start page shown while no row is selected
+	listDrop listDrop    // a session row dragged over the list (sessiondrag.go)
+	start    startState  // the start page shown while no row is selected
+	grid     sessionGrid // independent session views of this window
 
 	rename renameState // the session row being renamed (rename.go)
 	// notices are toasts asked for between frames, as by a goroutine,
@@ -401,6 +402,7 @@ func (a *App) buildMain(c *ui.Context) {
 	a.saveCmdTextAtRest(c)
 	a.syncTick(c)
 	a.leavePanelRow(-1)
+	a.syncGridSelection()
 	a.retitlePanelWindows()
 	if a.fullScreen.on {
 		a.terminalArea(c)
@@ -564,6 +566,7 @@ func (a *App) closeRow(s *Session) {
 		a.active = 0
 	}
 	a.leavePanelRow(-1)
+	a.forgetGridSession(s)
 	a.closeIfEmpty(a.mainWin)
 }
 

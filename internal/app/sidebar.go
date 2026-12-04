@@ -249,6 +249,7 @@ func (a *App) sessionPanel(c *ui.Context) {
 				closeAll = true
 			}
 			m.Separator()
+			a.gridLayoutMenu(m)
 			a.layoutMenuItem(m)
 		}).Children(func() {
 			if len(a.sessions) == 0 {
@@ -298,6 +299,8 @@ func (a *App) sessionRow(c *ui.Context, s *Session, active bool) (row ui.Element
 	a.dragRow(c, row, s, active)
 	if s.isNewTab() {
 		row.ContextMenu(func(m *ui.Menu) {
+			a.gridLayoutMenu(m)
+			m.Separator()
 			if m.Item(locales.Close()).Danger().Chosen() {
 				closed = true
 			}
@@ -312,6 +315,8 @@ func (a *App) sessionRow(c *ui.Context, s *Session, active bool) (row ui.Element
 		return row, closed
 	}
 	row.ContextMenu(func(m *ui.Menu) {
+		a.gridSessionMenu(m, s)
+		m.Separator()
 		if m.Item(locales.Reconnect()).Chosen() {
 			a.reconnect(s)
 		}
@@ -370,6 +375,15 @@ func (a *App) sessionRow(c *ui.Context, s *Session, active bool) (row ui.Element
 			base := name
 			name = func() {
 				ui.Row(c).Gap(4).MinWidth(0).AlignItems(ui.Center).Children(func() { ui.Box(c).Grow(1).MinWidth(0).Shrink(1).Children(base); adminBadge(c, active) })
+			}
+		}
+		if slot := a.grid.index(s); a.grid.enabled() && slot >= 0 {
+			base := name
+			name = func() {
+				ui.Row(c).Gap(4).MinWidth(0).AlignItems(ui.Center).Children(func() {
+					ui.Box(c).Grow(1).MinWidth(0).Shrink(1).Children(base)
+					ui.Text(c, "▦ "+paneNumber(slot+1)).FontSize(10).TextColor(rowSubColor(active)).Tooltip(locales.GridInCell(slot + 1)).Shrink(0)
+				})
 			}
 		}
 		closed = rowLines(c, name, sub, active, hovered) || closed
