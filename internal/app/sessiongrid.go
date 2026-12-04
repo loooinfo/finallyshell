@@ -436,7 +436,8 @@ func (a *App) gridToolbar(c *ui.Context) {
 			g.concentrated = !g.concentrated
 			a.redraw()
 		}
-		more := ui.Button(c, "…").Label(locales.GridTitle() + " …").Shrink(0)
+		more := ui.Button(c, "").Label(locales.GridSettings()).Tooltip(locales.GridSettings()).Shrink(0)
+		more.Children(func() { ui.Icon(c, icons.Get("settings")).FontSize(15) })
 		more.PopoverMenuButton(func(m *ui.Menu) {
 			if g.shown() {
 				m.Submenu(locales.GridCell(g.focus+1), func(m *ui.Menu) { a.gridCellMenu(m, g.focus) })

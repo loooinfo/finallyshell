@@ -1124,6 +1124,7 @@
   "localAdminCanceled": "已取消管理员授权。",
   "localAdminFailed": "无法打开管理员终端：{error}",
   "gridTitle": "多会话分屏",
+  "gridSettings": "会话分屏设置",
   "gridHorizontal": "左右二分",
   "gridVertical": "上下二分",
   "gridFour": "四分（2 × 2）",

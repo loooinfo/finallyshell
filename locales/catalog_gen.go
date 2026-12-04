@@ -11394,6 +11394,16 @@ func (msgs Messages) GridTitle() string {
 	return Catalog.Format(msgs.locale, "gridTitle", nil)
 }
 
+// GridSettings says "Session split settings"
+// in the language the app shows.
+func GridSettings() string { return In(i18n.Locale()).GridSettings() }
+
+// GridSettings says "Session split settings"
+// in the language of msgs.
+func (msgs Messages) GridSettings() string {
+	return Catalog.Format(msgs.locale, "gridSettings", nil)
+}
+
 // GridHorizontal says "Side by side"
 // in the language the app shows.
 func GridHorizontal() string { return In(i18n.Locale()).GridHorizontal() }

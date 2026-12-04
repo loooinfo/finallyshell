@@ -367,7 +367,7 @@ func TestSessionGridFloatingTitlesKeepTerminalSizeAndFocus(t *testing.T) {
 	if _, visible := tt.AccessByRole(ui.RoleButton, locales.GridZoom()); visible {
 		t.Fatal("title stayed after the pointer left")
 	}
-	if err := tt.Click(locales.GridTitle() + " …"); err != nil {
+	if err := tt.Click(locales.GridSettings()); err != nil {
 		t.Fatal(err)
 	}
 	if err := tt.ChooseMenuItem(locales.GridPinTitles()); err != nil {
@@ -378,7 +378,7 @@ func TestSessionGridFloatingTitlesKeepTerminalSizeAndFocus(t *testing.T) {
 	if !a.grid.titles || pinnedRows >= rows {
 		t.Fatal("pinning did not switch to an explicit title row")
 	}
-	if err := tt.Click(locales.GridTitle() + " …"); err != nil {
+	if err := tt.Click(locales.GridSettings()); err != nil {
 		t.Fatal(err)
 	}
 	if err := tt.ChooseMenuItem(locales.GridPinTitles()); err != nil {
@@ -808,7 +808,7 @@ func TestSessionGridScreenshotsAndControls(t *testing.T) {
 			t.Fatalf("small-window cell %d is unusable: %v", i, r)
 		}
 	}
-	if err := small.Click(locales.GridTitle() + " …"); err != nil {
+	if err := small.Click(locales.GridSettings()); err != nil {
 		t.Fatal(err)
 	}
 	if err := small.ChooseMenuItem(locales.GridExit()); err != nil {

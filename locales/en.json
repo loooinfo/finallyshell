@@ -1895,6 +1895,7 @@
   "localAdminCanceled": "Administrator authorization was canceled.",
   "localAdminFailed": "Could not open administrator terminal: {error}",
   "gridTitle": "Multi-session split",
+  "gridSettings": "Session split settings",
   "gridHorizontal": "Side by side",
   "gridVertical": "Top and bottom",
   "gridFour": "4 cells (2 × 2)",
