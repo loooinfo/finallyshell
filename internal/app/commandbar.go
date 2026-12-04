@@ -112,7 +112,7 @@ func (a *App) commandBarState(s *Session) *cmdBar {
 // Resolve at Enter, rather than remembering a list when the menu opens:
 // a removed, hidden, closed or moved session must never receive a stale send.
 func (a *App) gridCommandTargets() []*Session {
-	if !a.grid.shown() {
+	if !a.gridVisible() {
 		return nil
 	}
 	var targets []*Session

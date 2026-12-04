@@ -30,11 +30,24 @@ type sessionGrid struct {
 	headerHover      [8]bool
 	headerMenu       [8]bool
 	headerDrag       *Session
-	after            func() // structural changes run after the cells have been built
+	credentials      []gridCredential // pending prompts, in credential-return order
+	after            func()           // structural changes run after the cells have been built
+}
+
+type gridCredential struct {
+	tab  *Session
+	open func()
 }
 
 func (g *sessionGrid) enabled() bool { return len(g.cells) > 1 }
 func (g *sessionGrid) shown() bool   { return g.enabled() && !g.peek }
+
+// A maximized bottom panel can cover an otherwise active grid. Full screen
+// and concentration draw the terminal area directly, overriding that panel.
+func (a *App) gridVisible() bool {
+	return a.grid.shown() && (a.fullScreen.on || a.grid.concentrated || a.terminalShown())
+}
+
 func (g *sessionGrid) index(s *Session) int {
 	if s == nil {
 		return -1
@@ -179,7 +192,11 @@ func (a *App) putGridSession(index int, s *Session) {
 // A pending credential prompt has no live connection to retain. Do not
 // leave an abandoned new-tab row when its destination disappears.
 func (a *App) discardGridPlaceholder(s *Session) {
-	if s != nil && s.isNewTab() && a.grid.index(s) < 0 && a.isOpen(s) {
+	if s == nil || !s.isNewTab() || a.grid.index(s) >= 0 {
+		return
+	}
+	a.grid.credentials = slices.DeleteFunc(a.grid.credentials, func(q gridCredential) bool { return q.tab == s })
+	if a.isOpen(s) {
 		a.closeSession(s)
 	}
 }
@@ -250,7 +267,7 @@ func (a *App) moveGridFocus(d paneDir) {
 func (a *App) moveTerminalFocus(s *Session, d paneDir) {
 	if s != nil && s.split() && s.panes.neighbor(s.pane(), d) != nil {
 		a.movePaneFocus(s, d)
-	} else if a.grid.shown() {
+	} else if a.gridVisible() {
 		a.moveGridFocus(d)
 	}
 }
@@ -263,9 +280,11 @@ func (a *App) openGridHost(index int, h *config.Host) {
 	}
 	w := a.mainWin
 	tab := newSession(nil)
+	replaced := a.grid.cells[index]
 	a.sessions = append(a.sessions, tab)
 	a.grid.cells[index] = tab
 	a.focusGridCell(index, false)
+	a.discardGridPlaceholder(replaced)
 	var open func()
 	open = func() {
 		if a.winOf(tab) != w || w.grid.index(tab) < 0 || !tab.isNewTab() {
@@ -276,6 +295,10 @@ func (a *App) openGridHost(index int, h *config.Host) {
 				return
 			}
 			if need := a.missingSecret(h); need != nil {
+				if a.pwOpen || a.pwCancel != nil {
+					a.grid.credentials = append(a.grid.credentials, gridCredential{tab, open})
+					return
+				}
 				a.askSecret(need, open)
 				a.pwCancel = func() {
 					if a.isOpen(tab) && tab.isNewTab() {
@@ -293,6 +316,16 @@ func (a *App) openGridHost(index int, h *config.Host) {
 		})
 	}
 	open()
+}
+
+// Credential-store reads may finish together, but a window has one password
+// dialog. Resume the next destination only after that dialog has finished.
+func (a *App) resumeGridCredentials() {
+	for !a.pwOpen && a.pwCancel == nil && len(a.grid.credentials) > 0 {
+		q := a.grid.credentials[0]
+		a.grid.credentials = slices.Delete(a.grid.credentials, 0, 1)
+		q.open() // rechecks the tab, owning window and current grid membership
+	}
 }
 
 func (a *App) gridLayoutItems(m *ui.Menu) {

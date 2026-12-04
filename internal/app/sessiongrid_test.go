@@ -694,6 +694,184 @@ func TestSessionGridPendingCredentialsDoNotCreateStrays(t *testing.T) {
 	}
 }
 
+func TestSessionGridReplacingPendingHost(t *testing.T) {
+	a, p, _ := dragApp(t, true, "web-1", "db-1")
+	web, db := a.sessions[0], a.sessions[1]
+	a.setGridLayout(1, 2)
+	h := &config.Host{ID: config.NewHostID(), Name: "late-secret", Addr: "127.0.0.1", Port: 1, User: "u", Auth: config.AuthPassword, NoMonitor: true}
+	a.hosts.Add(h)
+	p.put(hostSecretKey(h.ID, secretPassword), "secret")
+	gate := make(chan struct{})
+	p.gate = gate
+	released := false
+	t.Cleanup(func() {
+		if !released {
+			close(gate)
+		}
+	})
+	a.openGridHost(1, h)
+	first := a.grid.cells[1]
+	p.until(t, "the blocked credential read", func() bool { return p.atGate() > 0 })
+	a.openGridHost(1, h)
+	second := a.grid.cells[1]
+	if a.isOpen(first) || len(a.sessions) != 3 {
+		t.Errorf("replacing a pending host left an abandoned tab: open=%v, rows=%d", a.isOpen(first), len(a.sessions))
+	}
+	a.focusGridCell(0, true)
+	close(gate)
+	released = true
+	p.until(t, "the replacement connection", func() bool { return second.Host == h })
+	if first.Host != nil || a.isOpen(first) || !a.isOpen(db) || a.current() != web || a.grid.cells[1] != second {
+		t.Fatal("late credentials revived the old tab, removed the retained session or changed selection")
+	}
+}
+
+func TestSessionGridConcurrentCredentialPrompts(t *testing.T) {
+	for _, finish := range []string{"enter", "cancel", "remove", "replace", "shrink", "exit"} {
+		t.Run(finish, func(t *testing.T) {
+			a, p, tt := dragApp(t, true, "web-1", "db-1")
+			retained := a.sessions[0]
+			a.setGridLayout(2, 2)
+			hosts := []*config.Host{
+				{ID: config.NewHostID(), Name: "first", Addr: "127.0.0.1", Port: 1, User: "u", Auth: config.AuthPassword, NoMonitor: true},
+				{ID: config.NewHostID(), Name: "second", Addr: "127.0.0.1", Port: 1, User: "u", Auth: config.AuthPassword, NoMonitor: true},
+			}
+			gate := make(chan struct{})
+			p.gate = gate
+			released := false
+			t.Cleanup(func() {
+				if !released {
+					close(gate)
+				}
+			})
+			for i, h := range hosts {
+				a.hosts.Add(h)
+				a.openGridHost(i*3, h)
+			}
+			first, second := a.grid.cells[0], a.grid.cells[3]
+			close(gate)
+			released = true
+			p.until(t, "both credential reads", func() bool {
+				return !a.unread(loginNeed(hosts[0], hosts[0])) && !a.unread(loginNeed(hosts[1], hosts[1]))
+			})
+			if !a.pwOpen || a.pwNeed.host != hosts[0] {
+				t.Fatal("the second credential return overwrote the first prompt")
+			}
+			switch finish {
+			case "enter":
+				a.pwText = "first-password"
+				a.passwordEntered()
+			case "cancel":
+				a.pwOpen = false
+				a.passwordCancelled()
+			case "remove":
+				a.removeGridCell(3)
+				a.pwText = "first-password"
+				a.passwordEntered()
+			case "replace":
+				a.putGridSession(3, retained)
+				a.pwText = "first-password"
+				a.passwordEntered()
+			case "shrink":
+				a.setGridLayout(1, 2)
+				a.pwText = "first-password"
+				a.passwordEntered()
+			case "exit":
+				a.exitSessionGrid()
+				a.pwText = "first-password"
+				a.passwordEntered()
+			}
+			tt.Frame()
+			if finish != "enter" && finish != "cancel" {
+				if a.isOpen(second) || second.Host != nil || a.pwOpen {
+					t.Fatal("a discarded credential request revived its session or prompt")
+				}
+				return
+			}
+			p.until(t, "the queued prompt", func() bool { return a.pwOpen && a.pwNeed.host == hosts[1] })
+			a.pwText = "second-password"
+			a.passwordEntered()
+			if second.Host != hosts[1] || a.pwOpen {
+				t.Fatal("the second prompt did not complete its own connection")
+			}
+			if finish == "enter" && first.Host != hosts[0] || finish == "cancel" && a.isOpen(first) {
+				t.Fatal("finishing the first prompt changed the wrong session")
+			}
+		})
+	}
+}
+
+func TestSessionGridClosingSessionKeepsEmptySelection(t *testing.T) {
+	for _, index := range []int{0, 2} {
+		t.Run(fmt.Sprintf("row=%d", index), func(t *testing.T) {
+			a, _, tt := dragApp(t, true, "web-1", "db-1", "outside")
+			closing := a.sessions[index]
+			a.setGridLayout(1, 2)
+			a.setGridLayout(2, 2)
+			a.focusGridCell(3, false)
+			a.grid.commandAll = true
+			a.grid.emptyBar.text = "draft-from-empty"
+			a.closeSession(closing)
+			tt.Frame()
+			if a.current() != nil || a.grid.focus != 3 || a.grid.peek || a.grid.emptyBar.text != "draft-from-empty" {
+				t.Fatal("closing an unrelated row changed the empty selection or command draft")
+			}
+			if _, ok := tt.Find(locales.CmdBarLabel()); !ok {
+				t.Fatal("closing an unrelated row hid the shared command bar")
+			}
+		})
+	}
+}
+
+func TestSessionGridHiddenByMaximizedPanel(t *testing.T) {
+	for _, action := range []string{"broadcast", "focus"} {
+		t.Run(action, func(t *testing.T) {
+			f := newSendFarm(t)
+			a, tt := f.a, f.tt
+			a.setGridLayout(1, 2)
+			a.focusGridCell(0, true)
+			a.grid.commandAll = true
+			a.setPanelMaximized(f.web1, true)
+			tt.Frame()
+			if _, ok := tt.Find(locales.CmdBarLabel()); ok {
+				t.Fatal("expected the maximized panel to hide the terminals")
+			}
+			if action == "broadcast" {
+				if len(a.gridCommandTargets()) != 0 {
+					t.Error("hidden grid still exposes broadcast targets")
+				}
+				a.sendBar(f.web1, barEdit{text: "hidden-send", set: func(string) {}})
+				f.want(t, "hidden grid", "", "", "")
+			} else {
+				press(tt, a, scFocusPaneRight)
+				if a.current() != f.web1 || a.grid.focus != 0 || !f.web1.panelMax {
+					t.Fatal("a hidden grid consumed navigation and switched the panel's session")
+				}
+			}
+			// Full screen and concentration bypass the maximized panel.
+			// Their visible terminals must still accept grid commands and keys.
+			for _, mode := range []string{"fullscreen", "concentration"} {
+				a.focusGridCell(0, true)
+				a.setPanelMaximized(f.web1, true)
+				a.fullScreen.on, a.grid.concentrated = mode == "fullscreen", mode == "concentration"
+				tt.Frame()
+				if _, ok := tt.Find(locales.CmdBarLabel()); !ok || len(a.gridCommandTargets()) != 2 {
+					t.Fatalf("%s lost its visible grid targets", mode)
+				}
+				if action == "broadcast" {
+					typeInBar(t, tt, mode)
+					f.want(t, mode, mode+"\r", mode+"\r", "")
+				} else {
+					press(tt, a, scFocusPaneRight)
+					if a.current() != f.web2 || a.grid.focus != 1 {
+						t.Fatalf("%s lost grid navigation", mode)
+					}
+				}
+			}
+		})
+	}
+}
+
 func TestSessionGridScreenshotsAndControls(t *testing.T) {
 	a, p := testApp(t)
 	p.SetLocale("zh-Hans")

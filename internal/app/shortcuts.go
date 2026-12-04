@@ -512,6 +512,7 @@ func (a *App) shortcuts(c *ui.Context) {
 	}
 	cur := a.current()
 	split := cur != nil && cur.split() && a.terminalShown()
+	grid := a.gridVisible()
 	switch {
 	case pressed(scManager):
 		a.openManager()
@@ -543,13 +544,13 @@ func (a *App) shortcuts(c *ui.Context) {
 		a.splitPane(cur, splitDown)
 	case split && pressed(scZoomPane):
 		a.toggleZoom(cur)
-	case (split || a.grid.shown()) && pressed(scFocusPaneLeft):
+	case (split || grid) && pressed(scFocusPaneLeft):
 		a.moveTerminalFocus(cur, paneLeft)
-	case (split || a.grid.shown()) && pressed(scFocusPaneRight):
+	case (split || grid) && pressed(scFocusPaneRight):
 		a.moveTerminalFocus(cur, paneRight)
-	case (split || a.grid.shown()) && pressed(scFocusPaneUp):
+	case (split || grid) && pressed(scFocusPaneUp):
 		a.moveTerminalFocus(cur, paneUp)
-	case (split || a.grid.shown()) && pressed(scFocusPaneDown):
+	case (split || grid) && pressed(scFocusPaneDown):
 		a.moveTerminalFocus(cur, paneDown)
 	case split && pressed(scMovePaneLeft):
 		a.swapPane(cur, paneLeft)

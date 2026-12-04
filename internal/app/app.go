@@ -403,6 +403,7 @@ func (a *App) buildMain(c *ui.Context) {
 	a.syncTick(c)
 	a.leavePanelRow(-1)
 	a.syncGridSelection()
+	a.resumeGridCredentials()
 	a.retitlePanelWindows()
 	if a.fullScreen.on {
 		a.terminalArea(c)
@@ -558,11 +559,12 @@ func (a *App) closeRow(s *Session) {
 	}
 	a.transfers.cancelSession(s)
 	s.disconnect()
+	keepEmptyGrid := a.grid.shown() && a.current() == nil
 	a.sessions = slices.Delete(a.sessions, i, i+1)
 	if a.active >= len(a.sessions) || a.active > i {
 		a.active--
 	}
-	if a.active < 0 && len(a.sessions) > 0 {
+	if a.active < 0 && len(a.sessions) > 0 && !keepEmptyGrid {
 		a.active = 0
 	}
 	a.leavePanelRow(-1)
