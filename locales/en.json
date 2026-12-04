@@ -1904,7 +1904,7 @@
   "gridEqualize": "Equalize cells",
   "gridSingle": "View this session alone",
   "gridReturn": "Return to split view",
-  "gridExit": "Exit multi-session split",
+  "gridExit": "Close multi-session split",
   "gridFocusMode": "Hide sidebars and panels",
   "gridShowPanels": "Show sidebars and panels",
   "gridChoose": "Choose session",
@@ -1945,5 +1945,16 @@
     }
   },
   "gridPinTitles": "Pin cell titles",
-  "gridNoSavedHosts": "No saved connections in this folder"
+  "gridNoSavedHosts": "No saved connections in this folder",
+  "gridCommandCurrent": "Current session",
+  "gridCommandAll": "All currently visible split sessions",
+  "gridCommandAllCount": "All currently visible split sessions ({number})",
+  "gridCommandScope": "Command bar target",
+  "@gridCommandAllCount": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  }
 }

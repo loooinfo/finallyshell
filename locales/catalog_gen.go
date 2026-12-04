@@ -11484,11 +11484,11 @@ func (msgs Messages) GridReturn() string {
 	return Catalog.Format(msgs.locale, "gridReturn", nil)
 }
 
-// GridExit says "Exit multi-session split"
+// GridExit says "Close multi-session split"
 // in the language the app shows.
 func GridExit() string { return In(i18n.Locale()).GridExit() }
 
-// GridExit says "Exit multi-session split"
+// GridExit says "Close multi-session split"
 // in the language of msgs.
 func (msgs Messages) GridExit() string {
 	return Catalog.Format(msgs.locale, "gridExit", nil)
@@ -11692,4 +11692,44 @@ func GridNoSavedHosts() string { return In(i18n.Locale()).GridNoSavedHosts() }
 // in the language of msgs.
 func (msgs Messages) GridNoSavedHosts() string {
 	return Catalog.Format(msgs.locale, "gridNoSavedHosts", nil)
+}
+
+// GridCommandCurrent says "Current session"
+// in the language the app shows.
+func GridCommandCurrent() string { return In(i18n.Locale()).GridCommandCurrent() }
+
+// GridCommandCurrent says "Current session"
+// in the language of msgs.
+func (msgs Messages) GridCommandCurrent() string {
+	return Catalog.Format(msgs.locale, "gridCommandCurrent", nil)
+}
+
+// GridCommandAll says "All currently visible split sessions"
+// in the language the app shows.
+func GridCommandAll() string { return In(i18n.Locale()).GridCommandAll() }
+
+// GridCommandAll says "All currently visible split sessions"
+// in the language of msgs.
+func (msgs Messages) GridCommandAll() string {
+	return Catalog.Format(msgs.locale, "gridCommandAll", nil)
+}
+
+// GridCommandAllCount says "All currently visible split sessions ({number})"
+// in the language the app shows.
+func GridCommandAllCount(number int) string { return In(i18n.Locale()).GridCommandAllCount(number) }
+
+// GridCommandAllCount says "All currently visible split sessions ({number})"
+// in the language of msgs.
+func (msgs Messages) GridCommandAllCount(number int) string {
+	return Catalog.Format(msgs.locale, "gridCommandAllCount", map[string]any{"number": number})
+}
+
+// GridCommandScope says "Command bar target"
+// in the language the app shows.
+func GridCommandScope() string { return In(i18n.Locale()).GridCommandScope() }
+
+// GridCommandScope says "Command bar target"
+// in the language of msgs.
+func (msgs Messages) GridCommandScope() string {
+	return Catalog.Format(msgs.locale, "gridCommandScope", nil)
 }

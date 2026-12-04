@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"fmt"
 	"slices"
 	"strings"
@@ -8,6 +9,7 @@ import (
 	"time"
 
 	"finallyshell/internal/config"
+	"finallyshell/internal/localterm"
 	"finallyshell/locales"
 
 	"github.com/egoist/mygo/plugins/terminal"
@@ -23,12 +25,236 @@ func revealGridHeader(t *testing.T, tt *ui.Tester, number int) {
 
 func openGridSubmenu(t *testing.T, tt *ui.Tester, label string) {
 	t.Helper()
-	r, ok := tt.Find(label)
+	item, ok := tt.AccessByRole(ui.RoleMenuItem, label)
 	if !ok {
 		t.Fatalf("no submenu %q; texts %q", label, tt.Texts())
 	}
-	tt.Move(center(r))
+	tt.Move(center(item.Bounds))
 	tt.Advance(400 * time.Millisecond)
+}
+
+func chooseGridCommandTarget(t *testing.T, tt *ui.Tester, label string) {
+	t.Helper()
+	if err := tt.Click(locales.GridCommandScope()); err != nil {
+		t.Fatal(err)
+	}
+	if err := tt.ChooseMenuItem(label); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+}
+
+func TestSessionGridExistingMarksAndSidebarExit(t *testing.T) {
+	a, p, tt := dragApp(t, true, "web-1", "db-1", "outside")
+	native := tt
+	tt = ui.NewTester(func(c *ui.Context) { c.SetMenuPresentation(ui.PopoverMenus); a.View(c) }, 1280, 820)
+	p.tt = tt
+	p.SetLocale("zh-Hans")
+	original := slices.Clone(a.sessions)
+	a.setGridLayout(1, 2)
+	tt.Frame()
+	revealGridHeader(t, tt, 1)
+	if err := tt.Click(locales.GridReplace() + " " + paneNumber(1)); err != nil {
+		t.Fatal(err)
+	}
+	openGridSubmenu(t, tt, locales.GridExisting())
+	for i, s := range original {
+		label := s.label() + " · " + s.target()
+		if i < 2 {
+			label = "▦ " + locales.GridCell(i+1) + " · " + label
+		}
+		if !tt.HasText(label) {
+			t.Fatalf("missing membership mark %q; texts %q", label, tt.Texts())
+		}
+		if info, found := tt.Access(label); !found || info.Checked != (i == 0) {
+			t.Fatalf("current destination's check does not match membership label %q", label)
+		}
+	}
+	saveShot(t, tt, "session-grid-existing-marks-zh-Hans.png")
+	if err := tt.Click("▦ " + locales.GridCell(2) + " · " + original[1].label() + " · " + original[1].target()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if a.grid.cells[0] != original[1] || a.grid.cells[1] != original[0] {
+		t.Fatal("marked session did not swap into the chosen cell")
+	}
+	a.grid.commandAll = true
+	tt.RightClickAt(rowCenter(t, tt, "web-1"))
+	openGridSubmenu(t, tt, locales.GridTitle())
+	saveShot(t, tt, "session-grid-sidebar-exit-zh-Hans.png")
+	if err := tt.Click(locales.GridExit()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if a.grid.enabled() || a.grid.commandAll || !slices.Equal(a.sessions, original) {
+		t.Fatal("closing the grid lost sessions or retained the broadcast target")
+	}
+	for _, s := range original {
+		if s.status != statusConnected {
+			t.Fatal("closing the grid disconnected a session")
+		}
+	}
+	// The native Windows context-menu path must apply the deferred action too.
+	a.setGridLayout(1, 2)
+	p.tt = native
+	native.Frame()
+	rowMenu(t, native, "web-1", locales.GridTitle(), locales.GridExit())
+	if a.grid.enabled() || !slices.Equal(a.sessions, original) {
+		t.Fatal("native context menu did not close only the grid")
+	}
+}
+
+func TestSessionGridCommandBarStableAndBroadcast(t *testing.T) {
+	f := newSendFarm(t)
+	a, tt := f.a, f.tt
+	f.p.SetLocale("zh-Hans")
+	outside, outsideConn := addTerm(t, a, "outside", "10.0.0.99", false)
+	otherWin := a.openMainWindow(a.mainWin)
+	var other *Session
+	var otherConn *keyConn
+	a.in(otherWin, func() { other, otherConn = addTerm(t, a, "other-window", "10.0.1.99", false) })
+	a.setGridLayout(2, 2) // web-1, web-2, disconnected db-1, outside
+	a.removeGridCell(3)
+	a.focusGridCell(0, true)
+	tt.Frame()
+	input, ok := tt.Find(locales.CmdBarLabel())
+	if !ok {
+		t.Fatal("no command input")
+	}
+	cell := groupRect(t, tt, locales.GridCell(1))
+	cols, rows := f.web1.term().Size()
+	for _, index := range []int{3, 2, 1, 0} {
+		a.focusGridCell(index, false)
+		tt.Frame()
+		r, found := tt.Find(locales.CmdBarLabel())
+		c, h := f.web1.term().Size()
+		if !found || r != input || groupRect(t, tt, locales.GridCell(1)) != cell || c != cols || h != rows {
+			t.Fatalf("cell %d changed command bar, grid or terminal size", index+1)
+		}
+		info, _ := tt.Access(locales.CmdBarLabel())
+		if info.Disabled != (index == 3 || index == 2) {
+			t.Fatalf("cell %d input disabled=%v", index+1, info.Disabled)
+		}
+	}
+	// A credential placeholder also retains the exact same command row.
+	for _, s := range a.sessions {
+		if !s.isNewTab() {
+			continue
+		}
+		a.grid.cells[3] = s
+		a.focusGridCell(3, false)
+		tt.Frame()
+		r, found := tt.Find(locales.CmdBarLabel())
+		if !found || r != input || groupRect(t, tt, locales.GridCell(1)) != cell {
+			t.Fatal("pending credential placeholder changed the command bar or grid")
+		}
+		if info, _ := tt.Access(locales.CmdBarLabel()); !info.Disabled {
+			t.Fatal("pending credential placeholder can send in current-session mode")
+		}
+		a.grid.cells[3] = nil
+		break
+	}
+	a.focusGridCell(0, true)
+	tt.Frame()
+	a.sendTo.mode = targetAll // the Commands tab's setting must stay independent
+	typeInBar(t, tt, "default-current")
+	f.want(t, "default", "default-current\r", "", "")
+	chooseGridCommandTarget(t, tt, locales.GridCommandAll())
+	typeInBar(t, tt, "both")
+	f.want(t, "broadcast", "both\r", "both\r", "")
+	if outsideConn.sent(t, outside.term()) != "" || otherConn.sent(t, other.term()) != "" {
+		t.Fatal("broadcast reached an outside session or another window")
+	}
+	a.focusGridCell(3, false)
+	tt.Frame()
+	if info, _ := tt.Access(locales.CmdBarLabel()); info.Disabled {
+		t.Fatal("broadcast from an empty cell is disabled")
+	}
+	typeInBar(t, tt, "from-empty")
+	f.want(t, "empty cell", "from-empty\r", "from-empty\r", "")
+	if a.grid.emptyBar.text != "" {
+		t.Fatal("empty-cell command was not cleared")
+	}
+	saveShot(t, tt, "session-grid-empty-broadcast-zh-Hans.png")
+	a.focusGridCell(2, false)
+	tt.Frame()
+	typeInBar(t, tt, "from-disconnected")
+	f.want(t, "disconnected selection", "from-disconnected\r", "from-disconnected\r", "")
+	a.zoomGridCell(0)
+	tt.Frame()
+	typeInBar(t, tt, "zoom-only")
+	f.want(t, "zoom", "zoom-only\r", "", "")
+	a.zoomGridCell(0)
+	a.active = slices.Index(a.sessions, outside)
+	tt.Frame()
+	typeInBar(t, tt, "peek-only")
+	f.want(t, "peek", "", "", "")
+	if outsideConn.sent(t, outside.term()) != "peek-only\r" {
+		t.Fatal("single-session peek did not send to its own session")
+	}
+	a.focusGridCell(0, true)
+	a.moveToWindow(f.web2, otherWin)
+	tt.Frame()
+	typeInBar(t, tt, "after-move")
+	f.want(t, "moved member", "after-move\r", "", "")
+	// No live visible destination: keep the same row but disable typing.
+	a.removeGridCell(0)
+	a.focusGridCell(3, false)
+	tt.Frame()
+	if info, found := tt.Access(locales.CmdBarLabel()); !found || !info.Disabled {
+		t.Fatal("no-target broadcast input must remain visible and disabled")
+	}
+	a.putGridSession(0, f.web1)
+	a.focusGridCell(0, true)
+	tt.Frame()
+	chooseGridCommandTarget(t, tt, locales.GridCommandCurrent())
+	if a.grid.commandAll || a.sendTo.mode != targetAll {
+		t.Fatal("command bar target changed the Commands tab target")
+	}
+	a.exitSessionGrid()
+	tt.Frame()
+	typeInBar(t, tt, "after-exit")
+	f.want(t, "exit", "after-exit\r", "", "")
+	a.history.pending.Wait()
+	list, _ := config.LoadHistory(f.web1.historyID())
+	if !slices.Contains(list, "both") || !slices.Contains(list, "from-empty") {
+		t.Fatalf("broadcast history missing: %q", list)
+	}
+	list, _ = config.LoadHistory(f.web2.historyID())
+	if !slices.Contains(list, "both") || slices.Contains(list, "zoom-only") || slices.Contains(list, "after-move") {
+		t.Fatalf("second session history contains incorrect sends: %q", list)
+	}
+}
+
+func TestSessionGridBroadcastMixedShellsAndFocusedPane(t *testing.T) {
+	a, p, ssh, tt, srv := paneHost(t, followHome(t), false)
+	a.settings.LocalShell = testShell
+	a.openLocal(nil)
+	regular := a.current()
+	untilScreen(t, p, regular, "ready")
+	// Use the same simulated elevated process as the administrator tests.
+	cmd, err := config.SplitCommandLine(testShell, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a.localAdmin = localAdminState{initialized: true, supported: true, start: func(context.Context, []string, string) (localterm.Process, error) {
+		return testAdminProcess(cmd, func() {}), nil
+	}}
+	admin := openAdmin(t, a, p)
+	a.splitPane(admin, splitRight)
+	untilPanes(t, p, admin, 2)
+	unfocused := admin.panes.panes()[0]
+	focused := admin.pane()
+	a.setGridLayout(2, 2)
+	tt.Frame()
+	chooseGridCommandTarget(t, tt, locales.GridCommandAll())
+	typeInBar(t, tt, "mixed-all")
+	untilInput(t, p, srv, "mixed-all\r")
+	untilScreen(t, p, regular, "mixed-all")
+	p.until(t, "focused administrator output", func() bool { return strings.Contains(focused.term.Text(), "mixed-all") })
+	if strings.Contains(unfocused.term.Text(), "mixed-all") || !admin.localElevated || ssh.status != statusConnected {
+		t.Fatal("broadcast duplicated a session's panes or changed its privilege/connection")
+	}
 }
 
 func TestSessionGridSavedHostFolders(t *testing.T) {

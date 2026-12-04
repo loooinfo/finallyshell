@@ -24,6 +24,8 @@ type sessionGrid struct {
 	zoomed           bool
 	concentrated     bool
 	titles           bool // reserve title rows only when explicitly pinned
+	commandAll       bool // command bar only; never the Commands tab's send target
+	emptyBar         cmdBar
 	rowSize, colSize [3]float32
 	headerHover      [8]bool
 	headerMenu       [8]bool
@@ -305,6 +307,10 @@ func (a *App) gridLayoutItems(m *ui.Menu) {
 			a.grid.after = func() { a.setGridLayout(layout.rows, layout.cols) }
 		}
 	}
+	m.Separator()
+	if m.Item(locales.GridExit()).Disabled(!a.grid.enabled()).Chosen() {
+		a.grid.after = a.exitSessionGrid
+	}
 }
 
 func (a *App) finishGridAction() {
@@ -375,8 +381,8 @@ func (a *App) gridArea(c *ui.Context) {
 			}
 			a.sessionGridRows(c, 0)
 		})
-		if s := a.current(); s != nil && !s.isNewTab() && a.commandBarOn() {
-			a.commandBar(c.Key(s.ID), s)
+		if a.commandBarOn() {
+			a.commandBar(c.Key("grid-command-bar"), a.current())
 		}
 	})
 }
@@ -401,6 +407,9 @@ func (a *App) gridToolbar(c *ui.Context) {
 			if g.shown() {
 				label = locales.GridCell(g.focus+1) + " · " + label
 			}
+		}
+		if g.shown() && g.commandAll {
+			label = locales.GridCommandAllCount(len(a.gridCommandTargets()))
 		}
 		ui.Text(c, label).SingleLine().Ellipsis("…").Grow(1).MinWidth(0).FontSize(11).TextColor(theme.TextMuted).Tooltip(locales.GridHint())
 		if s := a.current(); s != nil && s.localElevated {
@@ -488,7 +497,11 @@ func (a *App) gridChooseMenu(m *ui.Menu, index int) {
 				continue
 			}
 			n++
-			if m.Item(s.label() + " · " + s.target()).ID(paneNumber(int(s.ID))).Checked(a.grid.cells[index] == s).Chosen() {
+			label := s.label() + " · " + s.target()
+			if cell := a.grid.index(s); cell >= 0 {
+				label = "▦ " + locales.GridCell(cell+1) + " · " + label
+			}
+			if m.Item(label).ID(paneNumber(int(s.ID))).Checked(a.grid.cells[index] == s).Chosen() {
 				a.grid.after = func() { a.putGridSession(index, s) }
 			}
 		}

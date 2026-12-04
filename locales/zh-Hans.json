@@ -1133,7 +1133,7 @@
   "gridEqualize": "平均分配",
   "gridSingle": "单独查看当前会话",
   "gridReturn": "返回分屏",
-  "gridExit": "退出多会话分屏",
+  "gridExit": "关闭分屏",
   "gridFocusMode": "专注模式",
   "gridShowPanels": "显示侧栏和面板",
   "gridChoose": "选择会话",
@@ -1174,5 +1174,16 @@
     }
   },
   "gridPinTitles": "固定显示格子标题",
-  "gridNoSavedHosts": "此文件夹没有已保存连接"
+  "gridNoSavedHosts": "此文件夹没有已保存连接",
+  "gridCommandCurrent": "当前会话",
+  "gridCommandAll": "当前全部分屏会话",
+  "gridCommandAllCount": "当前全部分屏会话（{number}）",
+  "gridCommandScope": "命令输入栏发送目标",
+  "@gridCommandAllCount": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  }
 }

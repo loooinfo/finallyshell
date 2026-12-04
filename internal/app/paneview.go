@@ -699,9 +699,13 @@ func (a *App) splitButton(c *ui.Context, s *Session) {
 	label := locales.CmdBarSplit()
 	b := ui.Button(c, "").Label(label).Tooltip(label).Shrink(0).Disabled(!canSplit(s))
 	b.Children(func() { ui.Icon(c, icons.Get("columns-2")).FontSize(13) })
-	b.PopoverMenuButton(func(m *ui.Menu) { a.paneMenu(m, s) },
+	b.PopoverMenuButton(func(m *ui.Menu) {
+		if s != nil {
+			a.paneMenu(m, s)
+		}
+	},
 		ui.PopoverMenuButtonOptions{At: ui.AnchorTopEnd, Self: ui.AnchorBottomEnd})
-	if s.panes.refocus {
+	if s != nil && s.panes.refocus {
 		c.Invalidate()
 	}
 }

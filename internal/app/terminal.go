@@ -18,7 +18,7 @@ func (a *App) terminalArea(c *ui.Context) {
 }
 
 // sessionTerminal draws a session without changing the window's selection.
-// The grid shares one command bar, for the selected session only.
+// The grid shares one command bar with its own explicit send target.
 func (a *App) sessionTerminal(c *ui.Context, s *Session, bar bool) {
 	if s == nil || s.isNewTab() {
 		a.startPage(c, s)
