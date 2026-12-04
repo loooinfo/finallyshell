@@ -594,6 +594,60 @@ func TestSessionGridWindowMoveAndClose(t *testing.T) {
 	}
 }
 
+func TestSessionGridKeyboardSwitchMovesInput(t *testing.T) {
+	for _, action := range []string{"next", "previous", "digit", "empty", "right-click"} {
+		t.Run(action, func(t *testing.T) {
+			f := newSendFarm(t)
+			a, tt := f.a, f.tt
+			a.setGridLayout(1, 2)
+			if action == "empty" {
+				a.removeGridCell(1)
+			}
+			tt.Frame()
+			start, want := 1, 2
+			if action == "previous" || action == "right-click" {
+				want = 1
+			}
+			if action == "previous" {
+				start = 2
+			}
+			tt.ClickAt(center(groupRect(t, tt, locales.GridCell(start))))
+			switch action {
+			case "next":
+				press(tt, a, scNextTab)
+			case "previous":
+				press(tt, a, scPreviousTab)
+			case "digit":
+				tt.Key(a.shortcut(scSwitchTab).Mods, digitKeys[a.grid.index(f.web2)])
+			case "empty":
+				press(tt, a, scFocusPaneRight)
+			case "right-click":
+				tt.RightClickAt(center(groupRect(t, tt, locales.GridCell(2))))
+				tt.CloseMenu()
+			}
+			tt.Frame()
+			tt.Type("typed")
+			tt.Key(0, ui.KeyEnter)
+			switch action {
+			case "empty":
+				if a.current() != nil || a.grid.focus != 1 {
+					t.Fatal("direction key did not select the empty cell")
+				}
+				f.want(t, action, "", "", "")
+			default:
+				if a.grid.focus != want-1 || a.current() != a.grid.cells[want-1] {
+					t.Fatalf("expected the selection in cell %d", want)
+				}
+				if want == 1 {
+					f.want(t, action, "typed\r", "", "")
+				} else {
+					f.want(t, action, "", "typed\r", "")
+				}
+			}
+		})
+	}
+}
+
 func TestSessionGridIndependentSSHAndFiles(t *testing.T) {
 	home := followHome(t)
 	a, p, first, tt, srv := paneHost(t, home, false)
@@ -691,6 +745,77 @@ func TestSessionGridPendingCredentialsDoNotCreateStrays(t *testing.T) {
 	}
 	if a.isOpen(tab) {
 		t.Fatal("cancel left a placeholder session")
+	}
+	if a.pwOpen || a.pwNeed != nil {
+		t.Fatal("removing the cell left its password prompt active")
+	}
+}
+
+func TestSessionGridCredentialReturnKeepsItsDestination(t *testing.T) {
+	for _, action := range []string{"ordinary-connection", "deleted-host", "deleted-prompt", "ordinary-prompt"} {
+		t.Run(action, func(t *testing.T) {
+			a, p, tt := dragApp(t, true, "web", "db")
+			a.setGridLayout(1, 2)
+			gridHost := &config.Host{Name: "grid host", Addr: "127.0.0.1", Port: 1, User: "u", Auth: config.AuthPassword, NoMonitor: true}
+			other := &config.Host{Name: "ordinary host", Addr: "127.0.0.1", Port: 1, User: "u", Auth: config.AuthPassword, NoMonitor: true}
+			a.hosts.Add(gridHost)
+			a.hosts.Add(other)
+			gate := make(chan struct{})
+			p.gate = gate
+			released := false
+			t.Cleanup(func() {
+				if !released {
+					close(gate)
+				}
+			})
+			a.openGridHost(1, gridHost)
+			tab := a.grid.cells[1]
+			p.until(t, "the blocked credential read", func() bool { return p.atGate() > 0 })
+			switch action {
+			case "ordinary-connection":
+				a.passwords[other.ID] = "known"
+				a.openSession(other)
+				if tab.Host != nil || a.current().Host != other {
+					t.Fatal("opening another host consumed the pending grid cell")
+				}
+			case "deleted-host":
+				a.hosts.SoftDelete(gridHost.ID, time.Now())
+			case "ordinary-prompt":
+				a.openSession(other)
+			}
+			close(gate)
+			released = true
+			p.until(t, "the credential returns", func() bool {
+				return !a.unread(loginNeed(gridHost, gridHost)) && (action != "ordinary-prompt" || !a.unread(loginNeed(other, other)))
+			})
+			if action == "deleted-prompt" {
+				p.until(t, "the grid prompt", func() bool { return a.pwOpen && a.pwNeed.host == gridHost })
+				a.hosts.SoftDelete(gridHost.ID, time.Now())
+				a.pwText = "unused-password"
+				a.passwordEntered()
+			}
+			if action == "deleted-host" || action == "deleted-prompt" {
+				if _, cached := a.passwords[gridHost.ID]; a.pwOpen || a.isOpen(tab) || a.grid.cells[1] != nil || cached {
+					t.Fatal("a deleted host kept its placeholder or opened a password prompt")
+				}
+				return
+			}
+			if action == "ordinary-prompt" {
+				if !a.pwOpen || a.pwNeed.host != gridHost {
+					t.Fatal("the ordinary credential return replaced the grid prompt")
+				}
+			}
+			p.until(t, "the grid prompt", func() bool { return a.pwOpen && a.pwNeed.host == gridHost })
+			a.pwText = "grid-password"
+			a.passwordEntered()
+			tt.Frame()
+			if tab.Host != gridHost || a.grid.cells[1] != tab {
+				t.Fatal("grid credentials did not connect their destination")
+			}
+			if action == "ordinary-prompt" {
+				p.until(t, "the ordinary prompt", func() bool { return a.pwOpen && a.pwNeed.host == other })
+			}
+		})
 	}
 }
 
@@ -867,6 +992,29 @@ func TestSessionGridHiddenByMaximizedPanel(t *testing.T) {
 						t.Fatalf("%s lost grid navigation", mode)
 					}
 				}
+			}
+		})
+	}
+}
+
+func TestSessionGridClosePaneWhilePanelIsCovered(t *testing.T) {
+	for _, mode := range []string{"fullscreen", "concentration"} {
+		t.Run(mode, func(t *testing.T) {
+			a, p, s, tt, _ := paneHost(t, followHome(t), false)
+			a.setGridLayout(1, 2)
+			a.splitPane(s, splitRight)
+			untilPanes(t, p, s, 2)
+			a.setPanelMaximized(s, true)
+			a.setFullScreen(mode == "fullscreen")
+			a.grid.concentrated = mode == "concentration"
+			tt.Frame()
+			press(tt, a, scFocusPaneLeft)
+			if s.pane() != s.panes.panes()[0] {
+				t.Fatal("navigation skipped the visible inner pane")
+			}
+			press(tt, a, scCloseTab)
+			if !a.isOpen(s) || s.panes.count() != 1 || a.askingCloseSession {
+				t.Fatal("closing the visible pane targeted the entire session")
 			}
 		})
 	}

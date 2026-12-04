@@ -513,6 +513,7 @@ func (a *App) shortcuts(c *ui.Context) {
 	cur := a.current()
 	split := cur != nil && cur.split() && a.terminalShown()
 	grid := a.gridVisible()
+	tabChanged := false
 	switch {
 	case pressed(scManager):
 		a.openManager()
@@ -520,8 +521,10 @@ func (a *App) shortcuts(c *ui.Context) {
 		a.NewTab()
 	case pressed(scNextTab):
 		a.cycle(1)
+		tabChanged = true
 	case pressed(scPreviousTab):
 		a.cycle(-1)
+		tabChanged = true
 	case pressed(scCloseTab):
 		a.closeCurrent() // its focused pane first, while it has several
 	case pressed(scFind):
@@ -532,7 +535,7 @@ func (a *App) shortcuts(c *ui.Context) {
 		a.toggleBarFocus()
 	case pressed(scLeftPanel):
 		a.switchLeftPanel()
-	case pressed(scBottomPanel) && !a.fullScreen.on && a.terminalShown() && a.panelRowOf(a.current()) == nil:
+	case pressed(scBottomPanel) && !a.fullScreen.on && !a.panelMaximized() && a.panelRowOf(a.current()) == nil:
 		// Only where the panel under the terminal shows.
 		a.toggleBottomPanel()
 	// The panes' keys take their keys only where they act, so that the
@@ -569,8 +572,14 @@ func (a *App) shortcuts(c *ui.Context) {
 		for i, d := range digitKeys {
 			if c.Shortcut(k.Mods, d) && i < len(a.sessions) {
 				a.active = i
+				tabChanged = true
 			}
 		}
+	}
+	if tabChanged && a.grid.enabled() {
+		a.leavePanelRow(-1)
+		a.syncGridSelection()
+		a.grid.refocus = a.gridVisible()
 	}
 }
 

@@ -349,7 +349,7 @@ func (a *App) paneBox(c *ui.Context, s *Session, p *pane) {
 	focused := p == s.panes.focus && (!a.grid.shown() || a.current() == s)
 	box := a.terminalBackdrop(c.Key(p.id), 0).Fill().Padding(4, paneBorder, paneBorder, 6)
 	box.ObserveInput(func(ev ui.InputEvent) {
-		if ev.Kind == ui.InputPointerDown {
+		if ev.Kind == ui.InputPointerDown && (ev.Button == 0 || !a.grid.shown()) {
 			a.focusPane(s, p, false)
 		}
 	})
@@ -616,6 +616,9 @@ func (a *App) paneTerminal(c *ui.Context, s *Session, p *pane) {
 	}
 	view := terminal.View(c, p.term).Fill()
 	focused := p == s.panes.focus && (!a.grid.shown() || a.current() == s)
+	if a.grid.shown() && !focused {
+		view.TabStop(false)
+	}
 	if focused {
 		view.AutoFocus()
 		if s.panes.refocus {

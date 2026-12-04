@@ -20,6 +20,7 @@ type sessionGrid struct {
 	cells            []*Session
 	focus            int
 	selected         *Session
+	refocus          bool // give the keyboard to the selected cell when it is drawn
 	peek             bool // temporarily viewing a session alone; cells are retained
 	zoomed           bool
 	concentrated     bool
@@ -30,22 +31,14 @@ type sessionGrid struct {
 	headerHover      [8]bool
 	headerMenu       [8]bool
 	headerDrag       *Session
-	credentials      []gridCredential // pending prompts, in credential-return order
-	after            func()           // structural changes run after the cells have been built
-}
-
-type gridCredential struct {
-	tab  *Session
-	open func()
+	after            func() // structural changes run after the cells have been built
 }
 
 func (g *sessionGrid) enabled() bool { return len(g.cells) > 1 }
 func (g *sessionGrid) shown() bool   { return g.enabled() && !g.peek }
 
-// A maximized bottom panel can cover an otherwise active grid. Full screen
-// and concentration draw the terminal area directly, overriding that panel.
 func (a *App) gridVisible() bool {
-	return a.grid.shown() && (a.fullScreen.on || a.grid.concentrated || a.terminalShown())
+	return a.grid.shown() && a.terminalShown()
 }
 
 func (g *sessionGrid) index(s *Session) int {
@@ -127,6 +120,7 @@ func (a *App) syncGridSelection() {
 		return
 	}
 	g.selected = cur
+	g.refocus = false
 	if index := g.index(cur); index >= 0 {
 		if index != g.focus {
 			g.zoomed = false
@@ -152,12 +146,10 @@ func (a *App) focusGridCell(index int, keyboard bool) {
 	g.focus, g.peek = index, false
 	s := g.cells[index]
 	g.selected = s
+	g.refocus = keyboard
 	a.active = slices.Index(a.sessions, s)
 	if s != nil {
 		s.panelMax = false
-		if keyboard {
-			s.panes.refocus = true
-		}
 		if !s.isNewTab() {
 			a.followShellDir(s)
 		}
@@ -195,7 +187,6 @@ func (a *App) discardGridPlaceholder(s *Session) {
 	if s == nil || !s.isNewTab() || a.grid.index(s) >= 0 {
 		return
 	}
-	a.grid.credentials = slices.DeleteFunc(a.grid.credentials, func(q gridCredential) bool { return q.tab == s })
 	if a.isOpen(s) {
 		a.closeSession(s)
 	}
@@ -217,6 +208,7 @@ func (a *App) removeGridCell(index int) {
 		a.moving = nil
 	}
 	if index == g.focus && !g.peek {
+		g.zoomed = false
 		for step := 1; step < len(g.cells); step++ {
 			next := (index + step) % len(g.cells)
 			if g.cells[next] != nil {
@@ -224,7 +216,7 @@ func (a *App) removeGridCell(index int) {
 				return
 			}
 		}
-		a.focusGridCell(index, false)
+		a.focusGridCell(index, true)
 	}
 	a.redraw()
 }
@@ -275,7 +267,7 @@ func (a *App) moveTerminalFocus(s *Session, d paneDir) {
 // Credentials use the existing dialogs. The destination is an explicit new
 // tab, so a late answer cannot replace another cell or create a stray session.
 func (a *App) openGridHost(index int, h *config.Host) {
-	if index < 0 || index >= len(a.grid.cells) || h == nil {
+	if index < 0 || index >= len(a.grid.cells) || !a.gridHostAvailable(h) {
 		return
 	}
 	w := a.mainWin
@@ -283,7 +275,7 @@ func (a *App) openGridHost(index int, h *config.Host) {
 	replaced := a.grid.cells[index]
 	a.sessions = append(a.sessions, tab)
 	a.grid.cells[index] = tab
-	a.focusGridCell(index, false)
+	a.focusGridCell(index, true)
 	a.discardGridPlaceholder(replaced)
 	var open func()
 	open = func() {
@@ -291,15 +283,19 @@ func (a *App) openGridHost(index int, h *config.Host) {
 			return
 		}
 		a.in(w, func() {
+			if !a.gridHostAvailable(h) {
+				a.closeSession(tab)
+				return
+			}
 			if a.readChainSecrets(h, open) {
 				return
 			}
 			if need := a.missingSecret(h); need != nil {
-				if a.pwOpen || a.pwCancel != nil {
-					a.grid.credentials = append(a.grid.credentials, gridCredential{tab, open})
+				if a.deferPasswordPrompt(tab, open) {
 					return
 				}
 				a.askSecret(need, open)
+				a.pwGridTab, a.pwGridHost = tab, h
 				a.pwCancel = func() {
 					if a.isOpen(tab) && tab.isNewTab() {
 						a.closeSession(tab)
@@ -318,14 +314,8 @@ func (a *App) openGridHost(index int, h *config.Host) {
 	open()
 }
 
-// Credential-store reads may finish together, but a window has one password
-// dialog. Resume the next destination only after that dialog has finished.
-func (a *App) resumeGridCredentials() {
-	for !a.pwOpen && a.pwCancel == nil && len(a.grid.credentials) > 0 {
-		q := a.grid.credentials[0]
-		a.grid.credentials = slices.Delete(a.grid.credentials, 0, 1)
-		q.open() // rechecks the tab, owning window and current grid membership
-	}
+func (a *App) gridHostAvailable(h *config.Host) bool {
+	return h != nil && !h.Deleted() && a.hosts.Host(h.ID) == h
 }
 
 func (a *App) gridLayoutItems(m *ui.Menu) {
@@ -479,7 +469,7 @@ func (a *App) gridToolbar(c *ui.Context) {
 				g.after = func() { g.titles = !g.titles; a.redraw() }
 			}
 			m.Separator()
-			if m.Item(locales.GridSingle()).Disabled(a.current() == nil).Chosen() {
+			if s := a.current(); m.Item(locales.GridSingle()).Disabled(s == nil || s.isNewTab()).Chosen() {
 				g.after = func() { g.peek = true }
 			}
 			if m.Item(locales.GridExit()).Chosen() {
@@ -611,8 +601,19 @@ func (a *App) sessionGridCell(c *ui.Context, index int) {
 	g := &a.grid
 	s := g.cells[index]
 	box := ui.Column(c.Key("grid-cell-" + paneNumber(index))).Fill().MinWidth(0).MinHeight(0).Background(a.termColors().Background).Label(locales.GridCell(index + 1)).Role(ui.RoleGroup)
+	if s == nil || s.term() == nil {
+		box.TabStop(false).FocusRing(false)
+	}
+	if g.focus == index && g.refocus {
+		g.refocus = false
+		if s != nil && s.term() != nil {
+			s.panes.refocus = true
+		} else {
+			box.Focus()
+		}
+	}
 	box.ObserveInput(func(ev ui.InputEvent) {
-		if ev.Kind == ui.InputPointerDown {
+		if ev.Kind == ui.InputPointerDown && ev.Button == 0 {
 			a.focusGridCell(index, false)
 		}
 	})
@@ -675,7 +676,7 @@ func (a *App) gridCellHeader(c *ui.Context, index int, floating bool) {
 			}
 			name := ui.Text(c, title).SingleLine().Ellipsis("…").Grow(1).MinWidth(0).FontSize(12)
 			name.ObserveInput(func(ev ui.InputEvent) {
-				if ev.Kind == ui.InputPointerDown {
+				if ev.Kind == ui.InputPointerDown && ev.Button == 0 {
 					a.focusGridCell(index, true)
 				}
 			})
