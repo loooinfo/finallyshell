@@ -192,8 +192,8 @@ type mainWin struct {
 	pwOpen     bool
 	pwNeed     *secretNeed
 	pwThen     func()
-	pwCancel   func() // on Cancel, for a batch or a pending grid connection
-	pwGridTab  *Session
+	pwCancel   func()   // on Cancel, for a batch or a pending grid connection
+	pwTab      *Session // the destination of the active credential request
 	pwGridHost *config.Host
 	pwQueue    []passwordRequest
 	pwText     string
@@ -421,6 +421,17 @@ func (a *App) buildMain(c *ui.Context) {
 // rows, which are never selected.
 func (a *App) cycle(d int) {
 	n := len(a.sessions)
+	if a.active < 0 && n > 0 {
+		// No session is selected, as with an empty grid cell focused:
+		// the first session going forward, the last going back.
+		a.active = 0
+		if d < 0 {
+			a.active = n - 1
+		}
+		if !a.current().isPanelTab() {
+			return
+		}
+	}
 	for range n {
 		a.active = ((a.active+d)%n + n) % n
 		if !a.current().isPanelTab() {
@@ -498,13 +509,17 @@ func (a *App) openSession(h *config.Host) { a.openSessionIn(a.selectedNewTab(), 
 // asks for those the store does not have either: h's own, then its
 // proxy's and jump hosts', one at a time.
 func (a *App) openSessionIn(tab *Session, h *config.Host) {
+	if tab != nil && !a.isOpen(tab) {
+		return
+	}
 	resume := func() { a.openSessionIn(tab, h) }
 	if a.readChainSecrets(h, resume) {
 		return
 	}
 	if need := a.missingSecret(h); need != nil {
-		if !a.deferPasswordPrompt(nil, resume) {
+		if !a.deferPasswordPrompt(tab, resume) {
 			a.askSecret(need, resume)
+			a.pwTab = tab
 		}
 		return
 	}
@@ -536,8 +551,9 @@ func (a *App) reconnect(s *Session) {
 		return
 	}
 	if need := a.missingSecret(s.Host); need != nil {
-		if !a.deferPasswordPrompt(nil, resume) {
+		if !a.deferPasswordPrompt(s, resume) {
 			a.askSecret(need, resume)
+			a.pwTab = s
 		}
 		return
 	}

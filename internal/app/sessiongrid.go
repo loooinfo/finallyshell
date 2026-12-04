@@ -37,6 +37,10 @@ type sessionGrid struct {
 func (g *sessionGrid) enabled() bool { return len(g.cells) > 1 }
 func (g *sessionGrid) shown() bool   { return g.enabled() && !g.peek }
 
+// focusMode tells whether the grid shows the terminal alone: the
+// concentrated view, without the sidebars and the bottom panel.
+func (g *sessionGrid) focusMode() bool { return g.enabled() && g.concentrated }
+
 func (a *App) gridVisible() bool {
 	return a.grid.shown() && a.terminalShown()
 }
@@ -295,7 +299,7 @@ func (a *App) openGridHost(index int, h *config.Host) {
 					return
 				}
 				a.askSecret(need, open)
-				a.pwGridTab, a.pwGridHost = tab, h
+				a.pwTab, a.pwGridHost = tab, h
 				a.pwCancel = func() {
 					if a.isOpen(tab) && tab.isNewTab() {
 						a.closeSession(tab)

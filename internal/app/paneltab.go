@@ -84,10 +84,10 @@ func (a *App) panelMaximized() bool {
 	return s != nil && s.panelMax && a.panelRowOf(s) == nil
 }
 
-// Full screen and grid concentration draw the terminal area directly.
+// Full screen and the grid's focus mode draw the terminal area directly.
 // Otherwise a maximized bottom panel covers it.
 func (a *App) terminalShown() bool {
-	return a.fullScreen.on || (a.grid.enabled() && a.grid.concentrated) || !a.panelMaximized()
+	return a.fullScreen.on || a.grid.focusMode() || !a.panelMaximized()
 }
 
 // setPanelMaximized shows s's bottom panel in place of its terminal, or

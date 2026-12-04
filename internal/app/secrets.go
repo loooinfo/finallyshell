@@ -401,17 +401,17 @@ func (a *App) keepProxySecret(h *config.Host, remember, unread bool) {
 }
 
 type passwordRequest struct {
-	gridTab *Session // a pending grid connection, if it has a reserved tab
-	resume  func()
+	tab    *Session // the destination, when the request uses an existing row
+	resume func()
 }
 
 // A window has one password dialog. A credential read that finishes while
 // it is in use must resume its own connection when the dialog is available.
-func (a *App) deferPasswordPrompt(gridTab *Session, resume func()) bool {
+func (a *App) deferPasswordPrompt(tab *Session, resume func()) bool {
 	if !a.pwOpen && a.pwCancel == nil {
 		return false
 	}
-	a.pwQueue = append(a.pwQueue, passwordRequest{gridTab, resume})
+	a.pwQueue = append(a.pwQueue, passwordRequest{tab, resume})
 	return true
 }
 
@@ -426,22 +426,22 @@ func (a *App) resumePasswordPrompts() {
 
 func (a *App) clearPasswordPrompt() {
 	a.pwOpen, a.pwText, a.pwNeed, a.pwThen, a.pwCancel, a.pwErr = false, "", nil, nil, nil, nil
-	a.pwGridTab, a.pwGridHost = nil, nil
+	a.pwTab, a.pwGridHost = nil, nil
 }
 
 func (a *App) cancelMissingGridHost() bool {
 	if a.pwGridHost == nil || a.gridHostAvailable(a.pwGridHost) {
 		return false
 	}
-	a.closeSession(a.pwGridTab)
+	a.closeSession(a.pwTab)
 	return true
 }
 
 func (a *App) forgetPasswordRequests(tab *Session) {
-	if a.pwGridTab == tab {
+	if a.pwTab == tab {
 		a.clearPasswordPrompt()
 	}
-	a.pwQueue = slices.DeleteFunc(a.pwQueue, func(q passwordRequest) bool { return q.gridTab == tab })
+	a.pwQueue = slices.DeleteFunc(a.pwQueue, func(q passwordRequest) bool { return q.tab == tab })
 }
 
 // A dismissal runs the cancellation callback after releasing the dialog.
@@ -528,6 +528,7 @@ func (a *App) loginFailed(s *Session, err error) {
 	a.forgetSecret(need)
 	a.secrets.markRead(need.store) // what the store has is wrong
 	a.askSecret(need, func() { a.reconnect(s) })
+	a.pwTab = s
 	a.pwErr = err
 }
 

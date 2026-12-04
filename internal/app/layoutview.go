@@ -201,7 +201,7 @@ func fitPercent(pct, h float32, l splitLimits) float32 {
 // arrangement places them.
 func (a *App) mainWindow(c *ui.Context) {
 	a.mainW, a.mainH = c.Size()
-	if a.grid.enabled() && a.grid.concentrated {
+	if a.grid.focusMode() {
 		a.terminalArea(c)
 		return
 	}

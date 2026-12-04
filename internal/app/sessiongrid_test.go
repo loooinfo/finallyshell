@@ -648,6 +648,28 @@ func TestSessionGridKeyboardSwitchMovesInput(t *testing.T) {
 	}
 }
 
+// With an empty cell focused no session is selected: the tab keys take
+// the first session going forward and the last going back.
+func TestSessionGridTabKeysFromEmptyCell(t *testing.T) {
+	a, _, tt := dragApp(t, true, "web-1", "db-1", "cache-1")
+	web, cache := a.sessions[0], a.sessions[2]
+	a.setGridLayout(1, 2)
+	a.removeGridCell(1)
+	a.focusGridCell(1, false)
+	if a.current() != nil {
+		t.Fatal("setup: a session is selected")
+	}
+	press(tt, a, scPreviousTab)
+	if a.current() != cache {
+		t.Errorf("Previous Tab selected %v, want the last session", a.current())
+	}
+	a.focusGridCell(1, false)
+	press(tt, a, scNextTab)
+	if a.current() != web {
+		t.Errorf("Next Tab selected %v, want the first session", a.current())
+	}
+}
+
 func TestSessionGridIndependentSSHAndFiles(t *testing.T) {
 	home := followHome(t)
 	a, p, first, tt, srv := paneHost(t, home, false)

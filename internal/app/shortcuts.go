@@ -535,7 +535,7 @@ func (a *App) shortcuts(c *ui.Context) {
 		a.toggleBarFocus()
 	case pressed(scLeftPanel):
 		a.switchLeftPanel()
-	case pressed(scBottomPanel) && !a.fullScreen.on && !a.panelMaximized() && a.panelRowOf(a.current()) == nil:
+	case pressed(scBottomPanel) && !a.fullScreen.on && !a.grid.focusMode() && !a.panelMaximized() && a.panelRowOf(a.current()) == nil:
 		// Only where the panel under the terminal shows.
 		a.toggleBottomPanel()
 	// The panes' keys take their keys only where they act, so that the
