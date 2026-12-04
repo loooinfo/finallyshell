@@ -1921,6 +1921,14 @@
   "gridNoSessions": "No other sessions in this window",
   "gridHint": "Panels and commands follow the selected cell",
   "gridCell": "Cell {number}",
+  "gridCellBadge": "Cell {number}",
+  "@gridCellBadge": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
   "gridInCell": "Shown in cell {number}",
   "@gridCell": {
     "placeholders": {

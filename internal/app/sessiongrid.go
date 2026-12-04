@@ -354,6 +354,19 @@ func (a *App) gridButton(c *ui.Context) {
 	}
 }
 
+// Show the cell number directly, rather than a dense grid glyph that
+// becomes unreadable at the small size of a session row.
+func gridSessionBadge(c *ui.Context, index int, active bool) {
+	fg, bg := theme.Accent, theme.Accent.Alpha(0.12)
+	if active {
+		fg, bg = theme.AccentText, theme.AccentText.Alpha(0.22)
+	}
+	hint := locales.GridInCell(index + 1)
+	ui.Text(c.Key("grid-badge"), locales.GridCellBadge(index+1)).SingleLine().Bold().FontSize(10.5).
+		Padding(1, 5).Radius(5).Background(bg).BorderWidth(1).BorderColor(fg.Alpha(0.25)).TextColor(fg).
+		Shrink(0).Label(hint).Tooltip(hint)
+}
+
 func (a *App) gridArea(c *ui.Context) {
 	g := &a.grid
 	defer a.finishGridAction()

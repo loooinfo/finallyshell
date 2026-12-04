@@ -1133,7 +1133,7 @@
   "gridEqualize": "平均分配",
   "gridSingle": "单独查看当前会话",
   "gridReturn": "返回分屏",
-  "gridExit": "关闭分屏",
+  "gridExit": "关闭会话分屏",
   "gridFocusMode": "专注模式",
   "gridShowPanels": "显示侧栏和面板",
   "gridChoose": "选择会话",
@@ -1150,6 +1150,14 @@
   "gridNoSessions": "此窗口没有其他会话",
   "gridHint": "面板和命令跟随选中的格子",
   "gridCell": "第 {number} 格",
+  "gridCellBadge": "格 {number}",
+  "@gridCellBadge": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
   "gridInCell": "显示在第 {number} 格",
   "@gridCell": {
     "placeholders": {

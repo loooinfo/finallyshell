@@ -11654,6 +11654,16 @@ func (msgs Messages) GridCell(number int) string {
 	return Catalog.Format(msgs.locale, "gridCell", map[string]any{"number": number})
 }
 
+// GridCellBadge says "Cell {number}"
+// in the language the app shows.
+func GridCellBadge(number int) string { return In(i18n.Locale()).GridCellBadge(number) }
+
+// GridCellBadge says "Cell {number}"
+// in the language of msgs.
+func (msgs Messages) GridCellBadge(number int) string {
+	return Catalog.Format(msgs.locale, "gridCellBadge", map[string]any{"number": number})
+}
+
 // GridInCell says "Shown in cell {number}"
 // in the language the app shows.
 func GridInCell(number int) string { return In(i18n.Locale()).GridInCell(number) }

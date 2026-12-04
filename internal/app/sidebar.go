@@ -382,7 +382,7 @@ func (a *App) sessionRow(c *ui.Context, s *Session, active bool) (row ui.Element
 			name = func() {
 				ui.Row(c).Gap(4).MinWidth(0).AlignItems(ui.Center).Children(func() {
 					ui.Box(c).Grow(1).MinWidth(0).Shrink(1).Children(base)
-					ui.Text(c, "▦ "+paneNumber(slot+1)).FontSize(10).TextColor(rowSubColor(active)).Tooltip(locales.GridInCell(slot + 1)).Shrink(0)
+					gridSessionBadge(c, slot, active)
 				})
 			}
 		}
