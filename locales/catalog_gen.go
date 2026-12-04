@@ -11673,3 +11673,23 @@ func GridCommandTarget(name string) string { return In(i18n.Locale()).GridComman
 func (msgs Messages) GridCommandTarget(name string) string {
 	return Catalog.Format(msgs.locale, "gridCommandTarget", map[string]any{"name": name})
 }
+
+// GridPinTitles says "Pin cell titles"
+// in the language the app shows.
+func GridPinTitles() string { return In(i18n.Locale()).GridPinTitles() }
+
+// GridPinTitles says "Pin cell titles"
+// in the language of msgs.
+func (msgs Messages) GridPinTitles() string {
+	return Catalog.Format(msgs.locale, "gridPinTitles", nil)
+}
+
+// GridNoSavedHosts says "No saved connections in this folder"
+// in the language the app shows.
+func GridNoSavedHosts() string { return In(i18n.Locale()).GridNoSavedHosts() }
+
+// GridNoSavedHosts says "No saved connections in this folder"
+// in the language of msgs.
+func (msgs Messages) GridNoSavedHosts() string {
+	return Catalog.Format(msgs.locale, "gridNoSavedHosts", nil)
+}

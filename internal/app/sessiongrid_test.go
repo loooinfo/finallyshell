@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"finallyshell/internal/config"
 	"finallyshell/locales"
@@ -12,6 +13,135 @@ import (
 	"github.com/egoist/mygo/plugins/terminal"
 	"github.com/egoist/mygo/ui"
 )
+
+func revealGridHeader(t *testing.T, tt *ui.Tester, number int) {
+	t.Helper()
+	r := groupRect(t, tt, locales.GridCell(number))
+	tt.Move(r.X+r.W-8, r.Y+6)
+	tt.Frame()
+}
+
+func openGridSubmenu(t *testing.T, tt *ui.Tester, label string) {
+	t.Helper()
+	r, ok := tt.Find(label)
+	if !ok {
+		t.Fatalf("no submenu %q; texts %q", label, tt.Texts())
+	}
+	tt.Move(center(r))
+	tt.Advance(400 * time.Millisecond)
+}
+
+func TestSessionGridSavedHostFolders(t *testing.T) {
+	a, p, tt := dragApp(t, true, "web-1", "db-1")
+	p.SetLocale("zh-Hans")
+	prod := a.hosts.AddFolder("生产环境", "")
+	inside := a.hosts.AddFolder("数据库", prod.ID)
+	a.hosts.AddFolder("空文件夹", "")
+	broken := a.hosts.AddFolder("归档", "missing-folder")
+	cycle := a.hosts.AddFolder("Cycle", "")
+	cycle.Parent = cycle.ID
+	h := &config.Host{ID: config.NewHostID(), Name: "postgres", Addr: "127.0.0.1", Port: 1, User: "u", Folder: inside.ID, Auth: config.AuthPassword, NoMonitor: true}
+	a.hosts.Add(h)
+	a.passwords[h.ID] = "secret"
+	a.hosts.Add(&config.Host{ID: config.NewHostID(), Name: "removed", Folder: prod.ID, DeletedAt: time.Now()})
+	a.hosts.Add(&config.Host{ID: config.NewHostID(), Name: "orphan-host", Addr: "127.0.0.1", Folder: "gone"})
+	a.setGridLayout(1, 2)
+	tt.Frame()
+	revealGridHeader(t, tt, 1)
+	if err := tt.Click(locales.GridReplace() + " " + paneNumber(1)); err != nil {
+		t.Fatal(err)
+	}
+	openGridSubmenu(t, tt, locales.GridNewConnection())
+	if !tt.HasText(prod.Name) || !tt.HasText("空文件夹") || !tt.HasText(broken.Name) || !tt.HasText(cycle.Name) || !tt.HasText("orphan-host · @127.0.0.1") {
+		t.Fatalf("missing root folders or unfiled host: %q", tt.Texts())
+	}
+	if tt.HasText(inside.Name) || tt.HasText(h.Title()+" · "+h.Target()) {
+		t.Fatal("nested connections were flattened into the root menu")
+	}
+	openGridSubmenu(t, tt, "空文件夹")
+	if !tt.HasText(locales.GridNoSavedHosts()) {
+		t.Fatal("empty folder has no explanation")
+	}
+	openGridSubmenu(t, tt, prod.Name)
+	if !tt.HasText(inside.Name) || tt.HasText("removed · @") {
+		t.Fatal("nested folder missing or deleted host shown")
+	}
+	openGridSubmenu(t, tt, inside.Name)
+	if !a.grid.headerMenu[0] {
+		t.Fatal("floating title disappeared while navigating its menu")
+	}
+	saveShot(t, tt, "session-grid-folder-menu-zh-Hans.png")
+	if err := tt.Click(h.Title() + " · " + h.Target()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if a.grid.cells[0] == nil || a.grid.cells[0].Host != h || a.current() != a.grid.cells[0] {
+		t.Fatal("nested host did not open in the chosen cell")
+	}
+}
+
+func TestSessionGridFloatingTitlesKeepTerminalSizeAndFocus(t *testing.T) {
+	a, p, tt := localApp(t, testShell)
+	a.openLocal(nil)
+	first := a.current()
+	first.setName("first")
+	untilScreen(t, p, first, "ready")
+	a.openLocal(nil)
+	second := a.current()
+	second.setName("second")
+	untilScreen(t, p, second, "ready")
+	a.setGridLayout(1, 2)
+	tt.Move(700, 500)
+	tt.Frame()
+	cols, rows := first.term().Size()
+	if a.grid.titles {
+		t.Fatal("titles should start collapsed")
+	}
+	if _, visible := tt.AccessByRole(ui.RoleButton, locales.GridZoom()); visible {
+		t.Fatal("a hidden title still reserves controls")
+	}
+	revealGridHeader(t, tt, 2)
+	if _, visible := tt.AccessByRole(ui.RoleButton, locales.GridZoom()); !visible {
+		t.Fatal("hover did not reveal the floating title")
+	}
+	if c, r := first.term().Size(); c != cols || r != rows {
+		t.Fatal("hovering a title resized the terminal")
+	}
+	r := groupRect(t, tt, locales.GridCell(2))
+	tt.ClickAt(r.X+60, r.Y+14)
+	tt.Type("via-title")
+	tt.Key(0, ui.KeyEnter)
+	untilScreen(t, p, first, "via-title")
+	if strings.Contains(second.term().Text(), "via-title") || a.current() != first {
+		t.Fatal("title selection and terminal keyboard focus disagree")
+	}
+	tt.Move(700, 500)
+	tt.Frame()
+	if _, visible := tt.AccessByRole(ui.RoleButton, locales.GridZoom()); visible {
+		t.Fatal("title stayed after the pointer left")
+	}
+	if err := tt.Click(locales.GridTitle() + " …"); err != nil {
+		t.Fatal(err)
+	}
+	if err := tt.ChooseMenuItem(locales.GridPinTitles()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	_, pinnedRows := first.term().Size()
+	if !a.grid.titles || pinnedRows >= rows {
+		t.Fatal("pinning did not switch to an explicit title row")
+	}
+	if err := tt.Click(locales.GridTitle() + " …"); err != nil {
+		t.Fatal(err)
+	}
+	if err := tt.ChooseMenuItem(locales.GridPinTitles()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if c, r := first.term().Size(); a.grid.titles || c != cols || r != rows || !strings.Contains(first.term().Text(), "via-title") {
+		t.Fatal("unpinning lost the terminal size or output")
+	}
+}
 
 func TestSessionGridLayoutAndOwnership(t *testing.T) {
 	a, _, tt := dragApp(t, true, "web-1", "db-1", "cache-1", "logs-1", "extra")
@@ -98,6 +228,8 @@ func TestSessionGridListPeekDragAndReturn(t *testing.T) {
 	}
 	// A header can drag its session, just like its list row.
 	r := groupRect(t, tt, locales.GridCell(1))
+	tt.Move(r.X+r.W-8, r.Y+6)
+	tt.Frame()
 	x0, y0 := r.X+50, r.Y+16
 	x, y = center(groupRect(t, tt, locales.GridCell(2)))
 	tt.Press(x0, y0)
@@ -363,6 +495,14 @@ func TestSessionGridScreenshotsAndControls(t *testing.T) {
 		tt.Frame()
 		saveShot(t, tt, fmt.Sprintf("session-grid-%d-zh-Hans.png", n))
 	}
+	revealGridHeader(t, tt, 6)
+	saveShot(t, tt, "session-grid-8-hover-zh-Hans.png")
+	a.grid.titles = true
+	tt.Frame()
+	saveShot(t, tt, "session-grid-8-titles-zh-Hans.png")
+	a.grid.titles = false
+	tt.Move(500, 850)
+	tt.Frame()
 	clickButton(t, tt, locales.GridFocusMode())
 	tt.Frame()
 	if !a.grid.concentrated || tt.HasText(locales.SessionsTitle(8)) {
@@ -388,11 +528,17 @@ func TestSessionGridScreenshotsAndControls(t *testing.T) {
 	if a.grid.colSize[0] != 25 {
 		t.Fatalf("double-click reset: %v", a.grid.colSize)
 	}
+	r := groupRect(t, tt, locales.GridCell(1))
+	tt.Move(r.X+r.W-8, r.Y+6)
+	tt.Frame()
 	clickButton(t, tt, locales.GridZoom())
 	tt.Frame()
 	if !a.grid.zoomed {
 		t.Fatal("zoom button failed")
 	}
+	r = groupRect(t, tt, locales.GridCell(1))
+	tt.Move(r.X+r.W-8, r.Y+6)
+	tt.Frame()
 	clickButton(t, tt, locales.GridRestore())
 	tt.Frame()
 	if a.grid.zoomed {

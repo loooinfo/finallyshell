@@ -1172,5 +1172,7 @@
         "type": "String"
       }
     }
-  }
+  },
+  "gridPinTitles": "固定显示格子标题",
+  "gridNoSavedHosts": "此文件夹没有已保存连接"
 }

@@ -1943,5 +1943,7 @@
         "type": "String"
       }
     }
-  }
+  },
+  "gridPinTitles": "Pin cell titles",
+  "gridNoSavedHosts": "No saved connections in this folder"
 }
