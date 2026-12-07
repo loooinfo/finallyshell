@@ -1,3 +1,5 @@
+> **自用版 0.6.1：** 从 [loooinfo/finallyshell Releases](https://github.com/loooinfo/finallyshell/releases/tag/v0.6.1) 下载 Windows x64 便携 ZIP。`custom` 分支在上游 `4f21243` 基础上保留快捷命令同步、Windows 管理员终端和独立会话分屏。请完整解压 ZIP，此包手动更新。下方文档也介绍了上游官方版本。
+
 <h1 align="center">
   <img src="resources/icon.png" width="64" height="64" alt="" align="center">&nbsp;Finallyshell
 </h1>

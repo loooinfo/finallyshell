@@ -2,6 +2,24 @@
 
 Each version's notes, newest first, in English and Simplified Chinese. A release's notes on GitHub and in the app's update window are its section here; see [Releasing](docs/en/development.md#releasing).
 
+## 0.6.1
+
+### English
+
+- Personal Windows x64 release based on upstream `4f21243` (after 0.6.0 and 0.6.1-preview.1), with all upstream changes through that commit, including MyGo v0.11.1.
+- Retains three custom features: encrypted quick-command synchronization (schema 2), Windows administrator local terminals, and independent session grids with 2/4/6/8 cells.
+- Session grids work with upstream session windows: moving a session clears its source cell, and broadcasting reaches only the connected sessions visible in the current window.
+- Background administrator terminals use the window's current colors before their first draw, including when following the dark appearance.
+- The personal portable package has automatic updates disabled; download future personal releases from `loooinfo/finallyshell` and extract the complete ZIP.
+
+### 简体中文
+
+- Windows x64 自用版，基于上游 `4f21243`（0.6.0 和 0.6.1-preview.1 之后），包含截至该提交的全部上游更新，界面库为 MyGo v0.11.1。
+- 保留三项自有功能：加密快捷命令同步（schema 2）、Windows 管理员本地终端，以及 2/4/6/8 格独立会话分屏。
+- 会话分屏与上游多窗口配合使用：移动会话会清空来源格子，群发只发送到本窗口可见且已连接的会话。
+- 后台管理员终端在首次显示前就使用窗口当前配色，包括跟随深色界面时。
+- 自用便携包关闭自动更新；后续自用版本从 `loooinfo/finallyshell` 下载并完整解压 ZIP。
+
 ## 0.6.0
 
 ### English

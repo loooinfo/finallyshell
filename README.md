@@ -1,3 +1,5 @@
+> **Personal build 0.6.1:** download the Windows x64 portable ZIP from [loooinfo/finallyshell Releases](https://github.com/loooinfo/finallyshell/releases/tag/v0.6.1). The `custom` branch combines upstream `4f21243` with quick-command sync, Windows administrator terminals and independent session grids. Extract the entire ZIP; this package uses manual updates. The documentation below also describes upstream's official builds.
+
 <h1 align="center">
   <img src="resources/icon.png" width="64" height="64" alt="" align="center">&nbsp;Finallyshell
 </h1>

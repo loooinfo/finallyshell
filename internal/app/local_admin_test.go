@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 	"sync"
@@ -44,6 +45,40 @@ func openAdmin(t *testing.T, a *App, p *fakePlatform) *Session {
 	}
 	untilScreen(t, p, s, "ready")
 	return s
+}
+
+// A background administrator terminal must answer OSC 11 with the current
+// window's colors before a view draws it for the first time.
+func TestHiddenAdminTerminalReportsWindowScheme(t *testing.T) {
+	a, p, tt, _ := adminApp(t)
+	a.changeTerminalSettings(func() {
+		a.settings.TermFollowAppearance, a.settings.TermDarkTheme = true, "Dracula"
+	})
+	tt.SetDark(true)
+	tt.Frame()
+	if !theme.Dark {
+		t.Fatal("the window is not dark")
+	}
+	query := `sh -c 'stty raw -echo; printf "\033]11;?\007"; dd bs=1 count=24 2>/dev/null | tr "\033\007" "EB"; printf "\r\nend\r\n"; cat'`
+	cmd, err := config.SplitCommandLine(query, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := newSession(nil)
+	s.local, s.localElevated = true, true
+	s.panes.reset(newPane())
+	term, err := a.adminTerminal(s, s.pane(), testAdminProcess(cmd, func() {}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.pane().term, s.status = term, statusConnected
+	a.sessions = append(a.sessions, s) // keep the previous row selected
+	untilScreen(t, p, s, "end")
+	bg := a.termDarkTheme.Background
+	want := fmt.Sprintf("rgb:%04x/%04x/%04x", uint16(bg.R)*257, uint16(bg.G)*257, uint16(bg.B)*257)
+	if got := s.term().Text(); !strings.Contains(got, want) {
+		t.Fatalf("background reported: %q, want %s", got, want)
+	}
 }
 
 func TestAdminLocalMenuAndRename(t *testing.T) {
