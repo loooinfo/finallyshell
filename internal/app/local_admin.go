@@ -63,13 +63,13 @@ func (a *App) localLaunchButton(c *ui.Context, tab *Session) bool {
 	clicked := false
 	group := ui.Row(c.Key("local-launch")).Gap(0).AlignItems(ui.Stretch).Shrink(0)
 	group.Children(func() {
-		// MyGo does not show tooltips on Disabled elements. An enabled wrapper
-		// supplies hover only; the real button remains disabled and unfocusable.
+		// The button and wrapper share the reason: a disabled button's own
+		// tooltip must not hide the explanation with the ordinary launch hint.
 		ui.Row(c.Key("ordinary")).Gap(0).Shrink(0).Tooltip(reason).Children(func() {
 			b := localButton(c)
 			b.Disabled(reason != "").Description(reason)
 			if reason != "" {
-				b.Tooltip("")
+				b.Tooltip(reason)
 			}
 			clicked = b.Clicked()
 		})
