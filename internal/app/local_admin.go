@@ -296,6 +296,9 @@ func (a *App) adminTerminal(s *Session, p *pane, proc localterm.Process) (*termi
 	term = returnTerm
 	if err != nil {
 		proc.Close()
+	} else {
+		// Give a terminal no view shows the window's current colors.
+		term.UseTheme(a.termColors())
 	}
 	return term, err
 }
