@@ -16,6 +16,40 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
+// These interaction regressions use a chosen subset with outside sessions
+// and a fixed cell order. Initial name ordering and full enrollment are
+// exercised separately by sessiongrid_pages_test.go.
+func setGridSubsetForTest(a *App, rows, cols int) {
+	first := !a.grid.enabled()
+	var chosen []*Session
+	if first {
+		if s := a.current(); s != nil && !s.isNewTab() && !s.isPanelTab() {
+			chosen = append(chosen, s)
+		}
+		for _, s := range a.sessions {
+			if len(chosen) == rows*cols {
+				break
+			}
+			if !s.isNewTab() && !s.isPanelTab() && !slices.Contains(chosen, s) {
+				chosen = append(chosen, s)
+			}
+		}
+	}
+	a.setGridLayout(rows, cols)
+	if !first {
+		return
+	}
+	for i, s := range chosen {
+		a.putGridSession(i, s)
+	}
+	for _, s := range a.sessions {
+		if !slices.Contains(chosen, s) {
+			a.forgetGridSession(s)
+		}
+	}
+	a.focusGridCell(0, true)
+}
+
 func revealGridHeader(t *testing.T, tt *ui.Tester, number int) {
 	t.Helper()
 	r := groupRect(t, tt, locales.GridCell(number))
@@ -51,7 +85,7 @@ func TestSessionGridExistingMarksAndSidebarExit(t *testing.T) {
 	p.tt = tt
 	p.SetLocale("zh-Hans")
 	original := slices.Clone(a.sessions)
-	a.setGridLayout(1, 2)
+	setGridSubsetForTest(a, 1, 2)
 	tt.Frame()
 	revealGridHeader(t, tt, 1)
 	if err := tt.Click(locales.GridReplace() + " " + paneNumber(1)); err != nil {
@@ -80,7 +114,7 @@ func TestSessionGridExistingMarksAndSidebarExit(t *testing.T) {
 	}
 	// The empty-cell entry uses the same badges, and choosing a member
 	// transfers its view rather than duplicating the connection.
-	a.setGridLayout(2, 2)
+	setGridSubsetForTest(a, 2, 2)
 	tt.Frame()
 	if err := tt.Click(locales.GridChoose() + " " + paneNumber(4)); err != nil {
 		t.Fatal(err)
@@ -99,7 +133,7 @@ func TestSessionGridExistingMarksAndSidebarExit(t *testing.T) {
 	if a.grid.cells[3] != original[1] || a.grid.cells[0] != nil || len(a.sessions) != len(original) {
 		t.Fatal("choosing a grid member from an empty cell duplicated its view or connection")
 	}
-	a.grid.commandAll = true
+	a.grid.commandScope = gridSendPage
 	tt.RightClickAt(rowCenter(t, tt, "web-1"))
 	openGridSubmenu(t, tt, locales.GridTitle())
 	saveShot(t, tt, "session-grid-sidebar-exit-zh-Hans.png")
@@ -107,7 +141,7 @@ func TestSessionGridExistingMarksAndSidebarExit(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if a.grid.enabled() || a.grid.commandAll || !slices.Equal(a.sessions, original) {
+	if a.grid.enabled() || a.grid.commandScope != gridSendCurrent || !slices.Equal(a.sessions, original) {
 		t.Fatal("closing the grid lost sessions or retained the broadcast target")
 	}
 	for _, s := range original {
@@ -116,7 +150,7 @@ func TestSessionGridExistingMarksAndSidebarExit(t *testing.T) {
 		}
 	}
 	// The native Windows context-menu path must apply the deferred action too.
-	a.setGridLayout(1, 2)
+	setGridSubsetForTest(a, 1, 2)
 	p.tt = native
 	native.Frame()
 	rowMenu(t, native, "web-1", locales.GridTitle(), locales.GridExit())
@@ -134,7 +168,7 @@ func TestSessionGridCommandBarStableAndBroadcast(t *testing.T) {
 	var other *Session
 	var otherConn *keyConn
 	a.in(otherWin, func() { other, otherConn = addTerm(t, a, "other-window", "10.0.1.99", false) })
-	a.setGridLayout(2, 2) // web-1, web-2, disconnected db-1, outside
+	setGridSubsetForTest(a, 2, 2) // web-1, web-2, disconnected db-1, outside
 	a.removeGridCell(3)
 	a.focusGridCell(0, true)
 	tt.Frame()
@@ -229,7 +263,7 @@ func TestSessionGridCommandBarStableAndBroadcast(t *testing.T) {
 	a.focusGridCell(0, true)
 	tt.Frame()
 	chooseGridCommandTarget(t, tt, locales.GridCommandCurrent())
-	if a.grid.commandAll || a.sendTo.mode != targetAll {
+	if a.grid.commandScope != gridSendCurrent || a.sendTo.mode != targetAll {
 		t.Fatal("command bar target changed the Commands tab target")
 	}
 	a.exitSessionGrid()
@@ -266,7 +300,7 @@ func TestSessionGridBroadcastMixedShellsAndFocusedPane(t *testing.T) {
 	untilPanes(t, p, admin, 2)
 	unfocused := admin.panes.panes()[0]
 	focused := admin.pane()
-	a.setGridLayout(2, 2)
+	setGridSubsetForTest(a, 2, 2)
 	tt.Frame()
 	chooseGridCommandTarget(t, tt, locales.GridCommandAll())
 	typeInBar(t, tt, "mixed-all")
@@ -292,7 +326,7 @@ func TestSessionGridSavedHostFolders(t *testing.T) {
 	a.passwords[h.ID] = "secret"
 	a.hosts.Add(&config.Host{ID: config.NewHostID(), Name: "removed", Folder: prod.ID, DeletedAt: time.Now()})
 	a.hosts.Add(&config.Host{ID: config.NewHostID(), Name: "orphan-host", Addr: "127.0.0.1", Folder: "gone"})
-	a.setGridLayout(1, 2)
+	setGridSubsetForTest(a, 1, 2)
 	tt.Frame()
 	revealGridHeader(t, tt, 1)
 	if err := tt.Click(locales.GridReplace() + " " + paneNumber(1)); err != nil {
@@ -337,7 +371,7 @@ func TestSessionGridFloatingTitlesKeepTerminalSizeAndFocus(t *testing.T) {
 	second := a.current()
 	second.setName("second")
 	untilScreen(t, p, second, "ready")
-	a.setGridLayout(1, 2)
+	setGridSubsetForTest(a, 1, 2)
 	tt.Move(700, 500)
 	tt.Frame()
 	cols, rows := first.term().Size()
@@ -393,11 +427,11 @@ func TestSessionGridFloatingTitlesKeepTerminalSizeAndFocus(t *testing.T) {
 func TestSessionGridLayoutAndOwnership(t *testing.T) {
 	a, _, tt := dragApp(t, true, "web-1", "db-1", "cache-1", "logs-1", "extra")
 	original := slices.Clone(a.sessions)
-	a.setGridLayout(2, 2)
+	setGridSubsetForTest(a, 2, 2)
 	if !slices.Equal(a.grid.cells, original[:4]) {
 		t.Fatalf("initial cells %v", a.grid.cells)
 	}
-	a.setGridLayout(2, 3)
+	setGridSubsetForTest(a, 2, 3)
 	if !slices.Equal(a.grid.cells[:4], original[:4]) || a.grid.cells[4] != nil || a.grid.cells[5] != nil {
 		t.Fatal("expanding replaces sessions or fills new cells")
 	}
@@ -413,7 +447,7 @@ func TestSessionGridLayoutAndOwnership(t *testing.T) {
 	if a.grid.index(original[2]) != -1 || a.grid.cells[0] != original[4] || !a.isOpen(original[2]) {
 		t.Fatal("replacement did not preserve the old session")
 	}
-	a.setGridLayout(1, 2)
+	setGridSubsetForTest(a, 1, 2)
 	if !slices.Equal(a.sessions, original) || original[1].status != statusConnected || original[0].status != statusConnected {
 		t.Fatal("shrinking owns or closes a session")
 	}
@@ -422,7 +456,7 @@ func TestSessionGridLayoutAndOwnership(t *testing.T) {
 		t.Fatal("removing a view closes its session")
 	}
 	for _, shape := range [][2]int{{1, 2}, {2, 1}, {2, 2}, {2, 3}, {3, 2}, {2, 4}, {4, 2}} {
-		a.setGridLayout(shape[0], shape[1])
+		setGridSubsetForTest(a, shape[0], shape[1])
 		tt.Frame()
 		for i := range a.grid.cells {
 			r := groupRect(t, tt, locales.GridCell(i+1))
@@ -436,7 +470,7 @@ func TestSessionGridLayoutAndOwnership(t *testing.T) {
 func TestSessionGridListPeekDragAndReturn(t *testing.T) {
 	a, _, tt := dragApp(t, true, "web-1", "db-1", "cache-1")
 	web, db, cache := a.sessions[0], a.sessions[1], a.sessions[2]
-	a.setGridLayout(1, 2)
+	setGridSubsetForTest(a, 1, 2)
 	tt.Frame()
 	tt.ClickAt(rowCenter(t, tt, "cache-1"))
 	tt.Frame()
@@ -510,7 +544,7 @@ func TestSessionGridActualTerminalFocusAndCommands(t *testing.T) {
 	untilScreen(t, p, regular, "ready")
 	admin := openAdmin(t, a, p)
 	admin.setName("admin")
-	a.setGridLayout(1, 2)
+	setGridSubsetForTest(a, 1, 2)
 	tt.Frame()
 	// The inactive session asks for focus; it must not take the keyboard.
 	regular.panes.refocus = true
@@ -552,8 +586,8 @@ func TestSessionGridActualTerminalFocusAndCommands(t *testing.T) {
 	if a.current() != regular || a.grid.focus != 1 {
 		t.Fatal("focus did not cross to the neighboring session")
 	}
-	a.setGridLayout(2, 4)
-	a.setGridLayout(2, 1)
+	setGridSubsetForTest(a, 2, 4)
+	setGridSubsetForTest(a, 2, 1)
 	if admin.pane() != second || !admin.localElevated || closed.Load() != 0 {
 		t.Fatal("changing layouts rebuilt panes or closed an administrator process")
 	}
@@ -570,12 +604,12 @@ func TestSessionGridWindowMoveAndClose(t *testing.T) {
 	a, p, tt := dragApp(t, true, "web-1", "db-1", "cache-1")
 	first := a.mainWin
 	web, db := a.sessions[0], a.sessions[1]
-	a.setGridLayout(1, 2)
+	setGridSubsetForTest(a, 1, 2)
 	second := a.openMainWindow(first)
 	a.in(second, func() {
 		demoSession(a, "other-1", "10.0.1.1")
 		a.active = 0
-		a.setGridLayout(1, 2)
+		setGridSubsetForTest(a, 1, 2)
 		a.putGridSession(1, db)
 	})
 	if first.grid.cells[1] != nil || second.grid.cells[1] != db || a.winOf(db) != second || db.status != statusConnected {
@@ -599,7 +633,7 @@ func TestSessionGridKeyboardSwitchMovesInput(t *testing.T) {
 		t.Run(action, func(t *testing.T) {
 			f := newSendFarm(t)
 			a, tt := f.a, f.tt
-			a.setGridLayout(1, 2)
+			setGridSubsetForTest(a, 1, 2)
 			if action == "empty" {
 				a.removeGridCell(1)
 			}
@@ -653,7 +687,7 @@ func TestSessionGridKeyboardSwitchMovesInput(t *testing.T) {
 func TestSessionGridTabKeysFromEmptyCell(t *testing.T) {
 	a, _, tt := dragApp(t, true, "web-1", "db-1", "cache-1")
 	web, cache := a.sessions[0], a.sessions[2]
-	a.setGridLayout(1, 2)
+	setGridSubsetForTest(a, 1, 2)
 	a.removeGridCell(1)
 	a.focusGridCell(1, false)
 	if a.current() != nil {
@@ -688,7 +722,7 @@ func TestSessionGridIndependentSSHAndFiles(t *testing.T) {
 		t.Fatal("grid members must be independent SSH sessions")
 	}
 	first.pane().shell.dir, second.pane().shell.dir = home+"/a", home+"/b"
-	a.setGridLayout(1, 2)
+	setGridSubsetForTest(a, 1, 2)
 	tt.Frame()
 	typeInBar(t, tt, "second-ssh")
 	untilInput(t, p, srv, "", "second-ssh\r")
@@ -709,7 +743,7 @@ func TestSessionGridLateCredentialStoreReturn(t *testing.T) {
 		t.Run(fmt.Sprintf("replace=%v", replace), func(t *testing.T) {
 			a, p, _ := dragApp(t, true, "web-1", "db-1")
 			web, db := a.sessions[0], a.sessions[1]
-			a.setGridLayout(1, 2)
+			setGridSubsetForTest(a, 1, 2)
 			h := &config.Host{ID: config.NewHostID(), Name: "late-secret", Addr: "127.0.0.1", Port: 1, User: "u", Auth: config.AuthPassword, NoMonitor: true}
 			a.hosts.Add(h)
 			p.put(hostSecretKey(h.ID, secretPassword), "secret")
@@ -747,7 +781,7 @@ func TestSessionGridLateCredentialStoreReturn(t *testing.T) {
 
 func TestSessionGridPendingCredentialsDoNotCreateStrays(t *testing.T) {
 	a, p, _ := dragApp(t, true, "web-1", "db-1")
-	a.setGridLayout(1, 2)
+	setGridSubsetForTest(a, 1, 2)
 	h := &config.Host{ID: config.NewHostID(), Name: "password-needed", Addr: "127.0.0.1", User: "test", Auth: config.AuthPassword}
 	a.hosts.Add(h)
 	a.openGridHost(1, h)
@@ -777,7 +811,7 @@ func TestSessionGridCredentialReturnKeepsItsDestination(t *testing.T) {
 	for _, action := range []string{"ordinary-connection", "deleted-host", "deleted-prompt", "ordinary-prompt"} {
 		t.Run(action, func(t *testing.T) {
 			a, p, tt := dragApp(t, true, "web", "db")
-			a.setGridLayout(1, 2)
+			setGridSubsetForTest(a, 1, 2)
 			gridHost := &config.Host{Name: "grid host", Addr: "127.0.0.1", Port: 1, User: "u", Auth: config.AuthPassword, NoMonitor: true}
 			other := &config.Host{Name: "ordinary host", Addr: "127.0.0.1", Port: 1, User: "u", Auth: config.AuthPassword, NoMonitor: true}
 			a.hosts.Add(gridHost)
@@ -844,7 +878,7 @@ func TestSessionGridCredentialReturnKeepsItsDestination(t *testing.T) {
 func TestSessionGridReplacingPendingHost(t *testing.T) {
 	a, p, _ := dragApp(t, true, "web-1", "db-1")
 	web, db := a.sessions[0], a.sessions[1]
-	a.setGridLayout(1, 2)
+	setGridSubsetForTest(a, 1, 2)
 	h := &config.Host{ID: config.NewHostID(), Name: "late-secret", Addr: "127.0.0.1", Port: 1, User: "u", Auth: config.AuthPassword, NoMonitor: true}
 	a.hosts.Add(h)
 	p.put(hostSecretKey(h.ID, secretPassword), "secret")
@@ -878,7 +912,7 @@ func TestSessionGridConcurrentCredentialPrompts(t *testing.T) {
 		t.Run(finish, func(t *testing.T) {
 			a, p, tt := dragApp(t, true, "web-1", "db-1")
 			retained := a.sessions[0]
-			a.setGridLayout(2, 2)
+			setGridSubsetForTest(a, 2, 2)
 			hosts := []*config.Host{
 				{ID: config.NewHostID(), Name: "first", Addr: "127.0.0.1", Port: 1, User: "u", Auth: config.AuthPassword, NoMonitor: true},
 				{ID: config.NewHostID(), Name: "second", Addr: "127.0.0.1", Port: 1, User: "u", Auth: config.AuthPassword, NoMonitor: true},
@@ -920,7 +954,7 @@ func TestSessionGridConcurrentCredentialPrompts(t *testing.T) {
 				a.pwText = "first-password"
 				a.passwordEntered()
 			case "shrink":
-				a.setGridLayout(1, 2)
+				setGridSubsetForTest(a, 1, 2)
 				a.pwText = "first-password"
 				a.passwordEntered()
 			case "exit":
@@ -929,7 +963,7 @@ func TestSessionGridConcurrentCredentialPrompts(t *testing.T) {
 				a.passwordEntered()
 			}
 			tt.Frame()
-			if finish != "enter" && finish != "cancel" {
+			if finish != "enter" && finish != "cancel" && finish != "shrink" {
 				if a.isOpen(second) || second.Host != nil || a.pwOpen {
 					t.Fatal("a discarded credential request revived its session or prompt")
 				}
@@ -941,7 +975,7 @@ func TestSessionGridConcurrentCredentialPrompts(t *testing.T) {
 			if second.Host != hosts[1] || a.pwOpen {
 				t.Fatal("the second prompt did not complete its own connection")
 			}
-			if finish == "enter" && first.Host != hosts[0] || finish == "cancel" && a.isOpen(first) {
+			if (finish == "enter" || finish == "shrink") && first.Host != hosts[0] || finish == "cancel" && a.isOpen(first) {
 				t.Fatal("finishing the first prompt changed the wrong session")
 			}
 		})
@@ -953,10 +987,10 @@ func TestSessionGridClosingSessionKeepsEmptySelection(t *testing.T) {
 		t.Run(fmt.Sprintf("row=%d", index), func(t *testing.T) {
 			a, _, tt := dragApp(t, true, "web-1", "db-1", "outside")
 			closing := a.sessions[index]
-			a.setGridLayout(1, 2)
-			a.setGridLayout(2, 2)
+			setGridSubsetForTest(a, 1, 2)
+			setGridSubsetForTest(a, 2, 2)
 			a.focusGridCell(3, false)
-			a.grid.commandAll = true
+			a.grid.commandScope = gridSendPage
 			a.grid.emptyBar.text = "draft-from-empty"
 			a.closeSession(closing)
 			tt.Frame()
@@ -975,9 +1009,9 @@ func TestSessionGridHiddenByMaximizedPanel(t *testing.T) {
 		t.Run(action, func(t *testing.T) {
 			f := newSendFarm(t)
 			a, tt := f.a, f.tt
-			a.setGridLayout(1, 2)
+			setGridSubsetForTest(a, 1, 2)
 			a.focusGridCell(0, true)
-			a.grid.commandAll = true
+			a.grid.commandScope = gridSendPage
 			a.setPanelMaximized(f.web1, true)
 			tt.Frame()
 			if _, ok := tt.Find(locales.CmdBarLabel()); ok {
@@ -1023,7 +1057,7 @@ func TestSessionGridClosePaneWhilePanelIsCovered(t *testing.T) {
 	for _, mode := range []string{"fullscreen", "concentration"} {
 		t.Run(mode, func(t *testing.T) {
 			a, p, s, tt, _ := paneHost(t, followHome(t), false)
-			a.setGridLayout(1, 2)
+			setGridSubsetForTest(a, 1, 2)
 			a.splitPane(s, splitRight)
 			untilPanes(t, p, s, 2)
 			a.setPanelMaximized(s, true)
@@ -1084,7 +1118,7 @@ func TestSessionGridScreenshotsAndControls(t *testing.T) {
 				t.Fatal("grid entry failed")
 			}
 			for _, n := range []int{4, 6, 8} {
-				a.setGridLayout(2, n/2)
+				setGridSubsetForTest(a, 2, n/2)
 				for i := range n {
 					a.putGridSession(i, a.sessions[i])
 				}
