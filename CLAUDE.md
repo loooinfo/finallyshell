@@ -4,6 +4,28 @@ An SSH client in Go laid out like FinalShell, with vertical session tabs.
 UI: MyGo native UI (`github.com/egoist/mygo/ui`); terminal: MyGo's terminal
 plugin (libghostty-vt). See docs/en/development.md for the package layout.
 
+## Personal fork releases
+
+The default `custom` branch of `loooinfo/finallyshell` carries personal
+features and fixes; `main` tracks upstream. Before each personal release:
+
+- Fetch the latest upstream `main` and stable release. Check the related
+  PRs and actual upstream code, including equivalent implementations made
+  through other commits. A closed PR is not proof of a merge.
+- Update both READMEs to list only additions and fixes still absent from
+  upstream. Once upstream includes a feature, remove it from the fork's
+  differences. If only part was merged, describe only the remaining delta.
+- Record the comparison commit and review date. Distinguish upstream
+  `main` from its latest stable release and from the release's source base.
+- Write new release notes around the remaining fork changes. Do not repeat
+  merged contributions as fork-only features. Preserve historical notes
+  as records of the versions and upstream bases they described.
+- Keep public copy objective and bilingual. Identify the repository and
+  maintainer; avoid conversation terms such as "we", "our", "this round"
+  or instructions addressed to the user and assistant.
+- Use `max(latest upstream stable, previous fork release) + 0.0.1` and
+  keep automatic updates disabled. See docs/en/development.md, Releasing.
+
 ## Repository rules
 
 Use English for branch names, commit messages, PR titles and PR bodies.

@@ -132,6 +132,8 @@ thing, and what they say about official sources the same as the READMEs.
 
 ## Releasing
 
+Before preparing a personal release, fetch the latest upstream `main` and stable release, then check the related PR statuses and actual upstream code. An equivalent upstream implementation counts even when the original PR was closed. Refresh both READMEs' comparison commit and review date, and list only features or fixes upstream still lacks. Remove merged functionality from the fork's differences; for partial merges, describe only the remaining changes. New release notes must not present inherited upstream behavior as fork-only additions. Historical notes remain records of their release's source base.
+
 For this personal fork, use `.github/workflows/custom-release.yml` on `custom` after adding bilingual changelog notes. It checks the version is `max(upstream stable, previous personal release) + 0.0.1`, runs CI, and publishes a validated Windows x64 portable ZIP with SHA-256 and build provenance. Personal `mygo.json` omits `updates`; downloads are manual. The production and preview workflows described below belong to upstream.
 
 A release is a version's section in `CHANGELOG.md`: write it, merge it,

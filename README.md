@@ -38,6 +38,9 @@ The default `custom` branch contains additional features and fixes; `main` track
 > **对比基准 / Comparison base:** 上游提交 [`4f21243`](https://github.com/TooonyChen/finallyshell/commit/4f21243e4ffb4325279dbd00790dd32429d2022d)，位于正式版 `0.6.0` 之后。
 > Upstream commit `4f21243`, after stable release `0.6.0`.
 
+> **差异核对 / Reviewed:** 2026-12-09。以下仅列出该上游基准尚未包含的新增与修订。
+> Only additions and fixes absent from this upstream base are listed below.
+
 ## ✨ 新增功能 · Added
 
 - **快捷命令同步 · Quick-command sync**<br>
@@ -48,7 +51,7 @@ The default `custom` branch contains additional features and fixes; `main` track
   Windows 本地终端支持 UAC 提权、重连、单会话分屏和跨窗口移动。<br>
   Windows local terminals with UAC elevation, reconnect, per-session splits and moves between windows.
 
-- **多会话分屏 · Session grids**<br>
+- **多会话分屏 · Session grids** · [PR #324](https://github.com/TooonyChen/finallyshell/pull/324)<br>
   2 / 4 / 6 / 8 格布局，支持旋转、拖放交换、放大和专注模式，保留各会话连接。<br>
   Independent 2 / 4 / 6 / 8-cell grids with rotation, drag swaps, enlargement and focus mode, preserving connections.
 
@@ -56,19 +59,19 @@ The default `custom` branch contains additional features and fixes; `main` track
   首次按机器名排列，全部已打开会话分页，常驻格号角标；支持当前会话、当前页可见会话和全部页分屏会话三种发送范围。<br>
   Initial ordering by machine name, pages for all open sessions, permanent cell numbers and command targets for the current session, visible page or all grid pages.
 
-- **分组拖动排序 · Drag to reorder groups**<br>
+- **分组拖动排序 · Drag to reorder groups** · [PR #352](https://github.com/TooonyChen/finallyshell/pull/352)<br>
   快捷命令分组支持前后插入、Esc 取消和边缘滚动，松手保存，重启保留。<br>
   Drag quick-command groups before or after another group, cancel with Esc, scroll at list edges and preserve the order across restarts.
 
 ## 🔧 修订内容 · Revised
 
-- **侧栏选中样式 · Sidebar selection**<br>
+- **侧栏选中样式 · Sidebar selection** · [PR #341](https://github.com/TooonyChen/finallyshell/pull/341)<br>
   会话和连接列表失去焦点后，仍保留选中底色。<br>
   Selected session and connection rows stay highlighted when the lists lose focus.
 
-- **恢复与界面修复 · Recovery and UI fixes**<br>
-  同步失败或本地文件恢复时保留快捷命令；修正管理员终端后台配色、禁用入口提示，以及窄分屏和大字体下的控件遮挡。<br>
-  Preserve commands through sync failures and file recovery; fix background administrator-terminal colors, disabled-entry tooltips and overlapping controls in narrow grids or with larger fonts.
+- **自用功能修复 · Fixes for fork features**<br>
+  同步失败或本地文件恢复时保留快捷命令；修正本分支管理员终端的后台配色与提权入口提示，以及多会话分屏在窄格子和大字体下的控件遮挡。<br>
+  Preserve synced quick commands through failures and file recovery; fix colors and privilege-entry tooltips for this fork’s administrator terminals, and overlapping session-grid controls in narrow cells or with larger fonts.
 
 - **手动更新 · Manual updates**<br>
   自用源码及发布包均关闭自动更新，下载入口统一指向本仓库 Releases。<br>
