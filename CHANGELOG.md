@@ -7,7 +7,7 @@ Personal fork release notes, newest first, in English and Simplified Chinese. Ol
 ### English
 
 - **[Added]** Grid pages for all open sessions, initial ordering by machine name and permanent cell-number markers. Explicit command scopes target the current session, the visible page or grid sessions on all pages.
-- **[Added]** Drag quick-command groups before or after another group; order is saved on drop, survives restarts and participates in personal WebDAV sync. Esc cancels and list edges scroll automatically.
+- **[Added]** Drag quick-command groups before or after another group; order is saved on drop, survives restarts and participates in encrypted sync through GitHub Gist, WebDAV or S3-compatible storage. Esc cancels and list edges scroll automatically.
 - **[Revised]** Keep selected session and connection rows highlighted after focus moves elsewhere; keep grid controls usable in narrow cells and with larger fonts.
 - **[Revised]** Replace upstream's repository presentation with a bilingual personal-fork introduction and a labeled list of differences from upstream. The default branch is `custom`.
 - **[Revised]** Remove upstream automatic-update configuration from personal source builds as well as release packages. Manual downloads use this fork's Releases.
@@ -17,7 +17,7 @@ Personal fork release notes, newest first, in English and Simplified Chinese. Ol
 ### 简体中文
 
 - **[新增]** 全部已打开会话的分屏分页、首次按机器名排序和常驻格号角标。命令发送范围明确区分当前会话、当前页可见会话及全部页分屏会话。
-- **[新增]** 快捷命令分组拖动前后排序，松手保存、重启保留，顺序参与自用 WebDAV 同步；支持 Esc 取消及长列表边缘自动滚动。
+- **[新增]** 快捷命令分组拖动前后排序，松手保存、重启保留，顺序参与快捷命令同步，支持 GitHub Gist、WebDAV 和 S3 兼容存储；支持 Esc 取消及长列表边缘自动滚动。
 - **[修订]** 会话和连接列表失去焦点后保留选中底色；修正窄格子与大字体下分屏控件的遮挡。
 - **[修订]** 仓库首页改为中英文自用复刻介绍，以明确标识的列表说明与上游的差异，默认分支改为 `custom`。
 - **[修订]** 自用源码构建和发布包均移除上游自动更新配置，下载入口使用本复刻仓库的 Releases，手动升级。

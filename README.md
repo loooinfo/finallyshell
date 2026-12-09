@@ -44,8 +44,8 @@ The default `custom` branch contains additional features and fixes; `main` track
 ## ✨ 新增功能 · Added
 
 - **快捷命令同步 · Quick-command sync**<br>
-  通过 WebDAV 加密同步命令及分组顺序，供多台设备共用。<br>
-  Encrypted WebDAV sync for commands and group order across devices.
+  支持所有同步方式（GitHub Gist、WebDAV、S3 兼容存储），加密同步快捷命令及分组顺序。<br>
+  Encrypted sync of quick commands and group order across all supported services: GitHub Gist, WebDAV and S3-compatible storage.
 
 - **管理员终端 · Administrator terminals**<br>
   Windows 本地终端支持 UAC 提权、重连、单会话分屏和跨窗口移动。<br>

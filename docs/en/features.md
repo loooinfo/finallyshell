@@ -2886,7 +2886,7 @@ sending the server's peers to a service, is each computer's own.
 
 ### Sync
 
-Options › Sync keeps connections and settings the same on several
+Options › Sync keeps connections, quick commands and settings the same on several
 computers, through storage you already have. Finallyshell runs no server
 for it, and it is off until you choose a service:
 
@@ -2895,6 +2895,9 @@ for it, and it is off until you choose a service:
 | GitHub Gist | A personal access token with the `gist` scope ("Create a token on GitHub" opens the page with the scope chosen). The Gist ID can stay empty: the first sync finds a gist of yours holding `finallyshell-sync.json`, or creates a secret one, and keeps its ID. | Any GitHub account. |
 | WebDAV | The folder's URL, a user and a password (an app password where the service has them). A missing folder is created. | Jianguoyun (坚果云), Nextcloud, Synology, Box and others. |
 | S3-compatible storage | The endpoint, region (`auto` for Cloudflare R2; `us-east-1` when empty), bucket, file name (`finallyshell-sync.json` when empty), access key ID and secret access key. Requests are path-style and signed with AWS Signature Version 4. | Cloudflare R2 and Backblaze B2 have free tiers; MinIO runs anywhere. |
+
+All three services sync the same content, including quick commands and
+group order.
 
 The service keeps one file. Before it leaves the computer, its content is
 encrypted with AES-256-GCM, with a key derived by Argon2id (3 passes,
