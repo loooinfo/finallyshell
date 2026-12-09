@@ -53,11 +53,9 @@ The default `custom` branch contains additional features and fixes; `main` track
 
 - **多会话分屏 · Session grids** · [PR #324](https://github.com/TooonyChen/finallyshell/pull/324)<br>
   2 / 4 / 6 / 8 格布局，支持旋转、拖放交换、放大和专注模式，保留各会话连接。<br>
-  Independent 2 / 4 / 6 / 8-cell grids with rotation, drag swaps, enlargement and focus mode, preserving connections.
-
-- **分屏分页与发送范围 · Grid pages and command scopes**<br>
-  首次按机器名排列，全部已打开会话分页，常驻格号角标；支持当前会话、当前页可见会话和全部页分屏会话三种发送范围。<br>
-  Initial ordering by machine name, pages for all open sessions, permanent cell numbers and command targets for the current session, visible page or all grid pages.
+  包含按机器名排序、全部已打开会话分页和常驻格号角标；命令可发送给当前会话、当前页可见会话或全部页分屏会话。<br>
+  Independent 2 / 4 / 6 / 8-cell grids with rotation, drag swaps, enlargement and focus mode, preserving connections.<br>
+  Includes ordering by machine name, pages for all open sessions, permanent cell numbers and command scopes for the current session, visible page or all grid pages.
 
 - **分组拖动排序 · Drag to reorder groups** · [PR #352](https://github.com/TooonyChen/finallyshell/pull/352)<br>
   快捷命令分组支持前后插入、Esc 取消和边缘滚动，松手保存，重启保留。<br>
