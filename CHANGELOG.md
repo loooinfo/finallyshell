@@ -1,6 +1,6 @@
 # Changelog
 
-Personal fork release notes, newest first, in English and Simplified Chinese. Older upstream release notes are retained below. See [README](README.md) for the personal release process.
+Personal fork release notes, newest first, in English and Simplified Chinese. Older upstream release notes are retained below. See [development documentation](docs/en/development.md#releasing) for the release process.
 
 ## 0.6.2
 
@@ -9,9 +9,9 @@ Personal fork release notes, newest first, in English and Simplified Chinese. Ol
 - **[Added]** Grid pages for all open sessions, initial ordering by machine name and permanent cell-number markers. Explicit command scopes target the current session, the visible page or grid sessions on all pages.
 - **[Added]** Drag quick-command groups before or after another group; order is saved on drop, survives restarts and participates in personal WebDAV sync. Esc cancels and list edges scroll automatically.
 - **[Revised]** Keep selected session and connection rows highlighted after focus moves elsewhere; keep grid controls usable in narrow cells and with larger fonts.
-- **[Revised]** Replace upstream's repository presentation with a bilingual personal-fork introduction and a labeled list of our differences. The default branch is `custom`.
+- **[Revised]** Replace upstream's repository presentation with a bilingual personal-fork introduction and a labeled list of differences from upstream. The default branch is `custom`.
 - **[Revised]** Remove upstream automatic-update configuration from personal source builds as well as release packages. Manual downloads use this fork's Releases.
-- **[Added]** A repeatable Windows x64 release workflow with checks, build provenance and SHA-256 validation. Each release is the higher of upstream stable and our previous personal release, plus `0.0.1`.
+- **[Added]** A repeatable Windows x64 release workflow with checks, build provenance and SHA-256 validation. Release versions use the higher of the latest upstream stable release and the previous release of this fork, plus `0.0.1`.
 - Retains encrypted quick-command sync, Windows administrator terminals and independent 2/4/6/8-cell session grids from 0.6.1. Upstream base remains `4f21243` after stable 0.6.0.
 
 ### 简体中文

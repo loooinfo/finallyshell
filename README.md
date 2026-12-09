@@ -7,8 +7,8 @@
 <p align="center"><b>自用复刻分支 · Personal fork</b></p>
 
 <p align="center">
-  基于 <a href="https://github.com/TooonyChen/finallyshell">TooonyChen/finallyshell</a>，为我们的日常 SSH 使用维护。<br>
-Personal SSH client fork of <a href="https://github.com/TooonyChen/finallyshell">TooonyChen/finallyshell</a>.
+  基于 <a href="https://github.com/TooonyChen/finallyshell">TooonyChen/finallyshell</a> 的个人自用 SSH 客户端分支。<br>
+An SSH client fork of <a href="https://github.com/TooonyChen/finallyshell">TooonyChen/finallyshell</a>, maintained for personal use.
 </p>
 
 <p align="center">
@@ -27,9 +27,13 @@ Personal SSH client fork of <a href="https://github.com/TooonyChen/finallyshell"
 
 ## 关于本仓库 · About
 
-这是我们的 **自用分支**。`custom` 是默认分支，维护自用修改；`main` 跟踪上游。
+本仓库是 [TooonyChen/finallyshell](https://github.com/TooonyChen/finallyshell) 的 **个人自用复刻**，由 [loooinfo](https://github.com/loooinfo) 维护。
 
-This is our **personal fork**. The default `custom` branch carries our changes; `main` tracks upstream.
+默认分支 `custom` 包含自用功能与修复；`main` 跟踪上游。
+
+This fork of [TooonyChen/finallyshell](https://github.com/TooonyChen/finallyshell) is maintained by [loooinfo](https://github.com/loooinfo) for **personal use**.
+
+The default `custom` branch contains additional features and fixes; `main` tracks upstream.
 
 > **对比基准 / Comparison base:** 上游提交 [`4f21243`](https://github.com/TooonyChen/finallyshell/commit/4f21243e4ffb4325279dbd00790dd32429d2022d)，位于正式版 `0.6.0` 之后。
 > Upstream commit `4f21243`, after stable release `0.6.0`.
@@ -76,24 +80,22 @@ This is our **personal fork**. The default `custom` branch carries our changes; 
 
 **Windows x64 portable build:** Download the ZIP from [this fork’s Releases](https://github.com/loooinfo/finallyshell/releases/latest), extract it completely, keep `ghostty-vt.dll` beside `Finallyshell.exe` and run the executable.
 
-每轮更新可发行一版。版本号取 **上游最新正式版** 与 **上一自用版** 中的较高者，再加 **`0.0.1`**。
+本分支的发布版本取 **上游最新正式版** 与 **本分支上一发布版** 中的较高版本，再递增 **`0.0.1`**。
 
-Each completed update round can ship a release: take the higher of **upstream’s latest stable version** and **our previous personal version**, then add **`0.0.1`**.
+Release versions are set to the higher of **the latest upstream stable release** and **the previous release of this fork**, plus **`0.0.1`**.
 
-> `0.6.0` 上游 / upstream → `0.6.1` 首版 / first fork release → `0.6.2` 本轮 / this round
+> **版本示例 / Example:** 上游 / upstream `0.6.0` → 复刻 / fork `0.6.1` → `0.6.2`
 
-自用版关闭自动更新，后续版本手动下载；版本号偏移本身不能长期阻止上游升级。
+本分支关闭自动更新，后续版本请从本仓库 Releases 手动下载。
 
-Personal builds use manual updates. A version offset alone cannot prevent upstream updates indefinitely.
+Automatic updates are disabled. Download new versions manually from this fork’s Releases.
 
 <details>
-<summary><b>发布流程 / Release process</b></summary>
+<summary><b>版本说明与校验 / Release notes & checksums</b></summary>
 
-1. 在 `CHANGELOG.md` 添加下一版本的中英文说明。
-2. 打开 [Actions → custom release](https://github.com/loooinfo/finallyshell/actions/workflows/custom-release.yml)，选择 `custom` 分支运行。
-3. 检查通过后，流程会构建并校验便携包，发布 ZIP 和 SHA-256，包内附源码构建信息。
+各版本的变更说明见 [更新记录](CHANGELOG.md) 与 [Releases](https://github.com/loooinfo/finallyshell/releases)。下载包附 SHA-256 校验文件，包内的 `BUILD_INFO.json` 记录源码提交和上游基准。
 
-Add bilingual notes for the next version to `CHANGELOG.md`, then run **custom release** on `custom`. After checks pass, the workflow builds, validates and publishes the ZIP and SHA-256 checksum, with source provenance inside the package.
+Version-specific changes are documented in the [changelog](CHANGELOG.md) and [Releases](https://github.com/loooinfo/finallyshell/releases). Each download includes a SHA-256 checksum; `BUILD_INFO.json` inside the package records the source commit and upstream base.
 
 </details>
 
