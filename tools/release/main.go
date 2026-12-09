@@ -7,6 +7,7 @@
 //	go run ./tools/release draft            # the commits since the last release
 //	go run ./tools/release preview-version  # the version of a preview of HEAD
 //	go run ./tools/release licenses         # THIRD_PARTY_LICENSES.txt
+//	go run ./tools/release custom-version <upstream> <previous> # patch + 1
 //
 // Releases are tagged vMAJOR.MINOR.PATCH. CHANGELOG.md, written by hand,
 // has a section per version, newest first, with the notes in English and
@@ -49,6 +50,12 @@ func main() {
 		err = printPreviewVersion()
 	case args[0] == "licenses" && len(args) == 1:
 		err = ThirdPartyLicenses(".", os.Stdout)
+	case args[0] == "custom-version" && len(args) == 3:
+		var v Version
+		v, err = CustomVersion(args[1], args[2])
+		if err == nil {
+			fmt.Println(v)
+		}
 	default:
 		usage()
 	}
@@ -59,7 +66,7 @@ func main() {
 }
 
 func usage() {
-	fmt.Fprintln(os.Stderr, "usage: go run ./tools/release version | notes [version] | draft | preview-version | licenses")
+	fmt.Fprintln(os.Stderr, "usage: go run ./tools/release version | notes [version] | draft | preview-version | licenses | custom-version <upstream> <previous>")
 	os.Exit(2)
 }
 

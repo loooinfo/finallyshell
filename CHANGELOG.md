@@ -1,6 +1,28 @@
 # Changelog
 
-Each version's notes, newest first, in English and Simplified Chinese. A release's notes on GitHub and in the app's update window are its section here; see [Releasing](docs/en/development.md#releasing).
+Personal fork release notes, newest first, in English and Simplified Chinese. Older upstream release notes are retained below. See [README](README.md) for the personal release process.
+
+## 0.6.2
+
+### English
+
+- **[Added]** Grid pages for all open sessions, initial ordering by machine name and permanent cell-number markers. Explicit command scopes target the current session, the visible page or grid sessions on all pages.
+- **[Added]** Drag quick-command groups before or after another group; order is saved on drop, survives restarts and participates in personal WebDAV sync. Esc cancels and list edges scroll automatically.
+- **[Revised]** Keep selected session and connection rows highlighted after focus moves elsewhere; keep grid controls usable in narrow cells and with larger fonts.
+- **[Revised]** Replace upstream's repository presentation with a bilingual personal-fork introduction and a labeled list of our differences. The default branch is `custom`.
+- **[Revised]** Remove upstream automatic-update configuration from personal source builds as well as release packages. Manual downloads use this fork's Releases.
+- **[Added]** A repeatable Windows x64 release workflow with checks, build provenance and SHA-256 validation. Each release is the higher of upstream stable and our previous personal release, plus `0.0.1`.
+- Retains encrypted quick-command sync, Windows administrator terminals and independent 2/4/6/8-cell session grids from 0.6.1. Upstream base remains `4f21243` after stable 0.6.0.
+
+### 简体中文
+
+- **[新增]** 全部已打开会话的分屏分页、首次按机器名排序和常驻格号角标。命令发送范围明确区分当前会话、当前页可见会话及全部页分屏会话。
+- **[新增]** 快捷命令分组拖动前后排序，松手保存、重启保留，顺序参与自用 WebDAV 同步；支持 Esc 取消及长列表边缘自动滚动。
+- **[修订]** 会话和连接列表失去焦点后保留选中底色；修正窄格子与大字体下分屏控件的遮挡。
+- **[修订]** 仓库首页改为中英文自用复刻介绍，以明确标识的列表说明与上游的差异，默认分支改为 `custom`。
+- **[修订]** 自用源码构建和发布包均移除上游自动更新配置，下载入口使用本复刻仓库的 Releases，手动升级。
+- **[新增]** 可重复执行的 Windows x64 发布流程，包含检查、源码构建信息及 SHA-256 校验。每版取上游正式版和上一自用版中的较高者，再加 `0.0.1`。
+- 保留 0.6.1 的加密快捷命令同步、Windows 管理员终端及 2/4/6/8 格独立会话分屏。上游基准仍为正式版 0.6.0 之后的 `4f21243`。
 
 ## 0.6.1
 

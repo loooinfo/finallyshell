@@ -89,6 +89,8 @@ sh site/build.sh && python3 -m http.server -d _site
 
 ## 发布
 
+本自用分支使用 `custom` 上的 `.github/workflows/custom-release.yml`，先添加中英文更新记录。它检查版本号为 `max(上游正式版, 上一自用版) + 0.0.1`，运行 CI，校验并发布带 SHA-256 和构建信息的 Windows x64 便携 ZIP。自用 `mygo.json` 不包含 `updates`，手动下载升级。下方 production 和预览版流程属于上游。
+
 发布一个版本，就是在 `CHANGELOG.md` 里写好它的一节，合并，再把 main 推到 `production` 分支。
 
 1. 在 `CHANGELOG.md` 最上面、标题下面加这一节，放在发布前最后合并的那个 PR 里，或者单独开一个 PR：
@@ -141,10 +143,12 @@ sh site/build.sh && python3 -m http.server -d _site
 
 ## 给更新签名
 
+本节介绍上游机制。自用版不包含 `updates` 配置，`TestUpdatesConfig` 检查合入上游后仍未恢复该配置；自用发布流程不使用更新签名私钥。
+
 已安装的应用只接受用项目的 Ed25519 密钥签名的更新（MyGo 的[自动更新](https://github.com/egoist/mygo/blob/main/docs/updates.md)）。这个密钥是所有者 2026-11-08 用 `mygo keygen` 生成的：
 
 - 私钥是仓库的 secret `MYGO_UPDATER_PRIVATE_KEY`，所有者另外保存一份。它从不提交，也不写进 `updates.privateKey`。丢了它，所有已安装的副本都停在当前版本；拿到它的人可以给用户推送代码。
-- 公钥是 `mygo.json` 里的 `updates.publicKey`；main 包的 `TestUpdatesConfig` 检查它还在。
+- 上游的公钥保存在其 `mygo.json` 的 `updates.publicKey` 中。
 - 没有私钥的编译，比如在自己电脑上 `go tool mygo build`，照样编译应用，只是不写更新文件。PR 的 CI 不编译。
 
 应用这边是 `updates.go`：用 updater 插件的原生 UI 窗口（`native.New`），不设 `Language`，这样窗口用 `App.Locale`，它跟随“界面语言”选项；再通过 `Platform` 的 `Updates`、`CheckForUpdates`、`SetAutomaticUpdateChecks` 把选项那一行要的状态交给 `internal/app`。`updater.OnChange` 在 UI 线程上运行，只重画窗口。

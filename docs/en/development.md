@@ -132,6 +132,8 @@ thing, and what they say about official sources the same as the READMEs.
 
 ## Releasing
 
+For this personal fork, use `.github/workflows/custom-release.yml` on `custom` after adding bilingual changelog notes. It checks the version is `max(upstream stable, previous personal release) + 0.0.1`, runs CI, and publishes a validated Windows x64 portable ZIP with SHA-256 and build provenance. Personal `mygo.json` omits `updates`; downloads are manual. The production and preview workflows described below belong to upstream.
+
 A release is a version's section in `CHANGELOG.md`: write it, merge it,
 then push main to the `production` branch.
 
@@ -290,6 +292,8 @@ installed from a preview is offered the next release.
 
 ## Signing updates
 
+This section describes upstream. Personal builds have no `updates` configuration; `TestUpdatesConfig` checks that it remains absent after upstream merges. The personal release workflow does not use an update signing key.
+
 Installed apps accept only updates signed with the project's Ed25519 key
 (MyGo's [auto-updates](https://github.com/egoist/mygo/blob/main/docs/updates.md)).
 The owner made it with `mygo keygen` on 2026-11-08:
@@ -298,8 +302,7 @@ The owner made it with `mygo keygen` on 2026-11-08:
   the owner keeps a copy. It is never committed, and never written to
   `updates.privateKey`. Losing it strands every installed copy at its
   version; anyone who has it can ship code to users.
-- The public key is `updates.publicKey` in `mygo.json`; `TestUpdatesConfig`
-  in the main package checks it is still there.
+- Upstream keeps its public key in `updates.publicKey` in its `mygo.json`.
 - Builds without the secret, such as `go tool mygo build` on your
   machine, still build the apps and skip the update files. Pull request CI
   does not build.

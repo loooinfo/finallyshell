@@ -1,0 +1,93 @@
+name: custom release
+
+# Run once per completed update round, after adding bilingual changelog notes.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: custom-release
+  cancel-in-progress: false
+
+jobs:
+  version:
+    if: github.repository == 'loooinfo/finallyshell' && github.ref == 'refs/heads/custom'
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.next.outputs.version }}
+      upstream_release: ${{ steps.next.outputs.upstream_release }}
+      upstream_commit: ${{ steps.next.outputs.upstream_commit }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - id: next
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(go run ./tools/release version)
+          [ -n "$version" ] || exit 0
+          upstream=$(gh api repos/TooonyChen/finallyshell/releases/latest --jq .tag_name)
+          previous=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          expected=$(go run ./tools/release custom-version "$upstream" "$previous")
+          if [ "$version" != "$expected" ]; then
+            echo "::error::Add bilingual CHANGELOG.md notes for $expected (max of $upstream and $previous, patch + 1); got $version"
+            exit 1
+          fi
+          git fetch --no-tags https://github.com/TooonyChen/finallyshell.git main
+          upstream_commit=$(git merge-base HEAD FETCH_HEAD)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "upstream_release=$upstream" >> "$GITHUB_OUTPUT"
+          echo "upstream_commit=$upstream_commit" >> "$GITHUB_OUTPUT"
+
+  gate:
+    needs: version
+    if: needs.version.outputs.version != ''
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    needs: [version, gate]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.version.outputs.version }}
+      UPSTREAM_RELEASE: ${{ needs.version.outputs.upstream_release }}
+      UPSTREAM_COMMIT: ${{ needs.version.outputs.upstream_commit }}
+      SOURCE_COMMIT: ${{ github.sha }}
+      VALIDATION_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Prepare manual-update build
+        run: |
+          jq --arg v "$VERSION" '.version = $v | del(.updates)' mygo.json > mygo.json.tmp
+          mv mygo.json.tmp mygo.json
+          cp LICENSE resources/LICENSE.txt
+          go run ./tools/release licenses > resources/THIRD_PARTY_LICENSES.txt
+      - name: Build Windows x64 portable app
+        run: .github/scripts/build-with-retries.sh go tool mygo build -platform windows/amd64 -version "$VERSION" -skip-installer -o dist
+      - name: Validate and package
+        run: python3 .github/scripts/package-custom.py
+      - name: Release notes
+        run: |
+          go run ./tools/release notes "$VERSION" > notes.md
+          cat >> notes.md <<'NOTES'
+
+          **下载 / Download:** 完整解压 Windows x64 ZIP，保留 DLL，运行 Finallyshell.exe。Extract the complete Windows x64 ZIP, keep the DLL beside Finallyshell.exe, and run it.
+
+          **更新 / Updates:** 自用版关闭自动更新；后续版本从本仓库手动下载。Automatic updates are disabled; download future personal releases here manually.
+          NOTES
+          printf '\nSource / 源码: `%s` · Upstream stable / 上游正式版: `%s` · Upstream base / 上游基准: `%s`\n' "$SOURCE_COMMIT" "$UPSTREAM_RELEASE" "$UPSTREAM_COMMIT" >> notes.md
+      - name: Publish
+        run: |
+          gh release create "v$VERSION" upload/* --target "$SOURCE_COMMIT" \
+            --title "$VERSION 自用版 / Personal fork" --notes-file notes.md --latest
