@@ -44,18 +44,18 @@ The default `custom` branch contains additional features and fixes; `main` track
 ## ✨ 新增功能 · Added
 
 - **快捷命令同步 · Quick-command sync**<br>
-  支持所有同步方式（GitHub Gist、WebDAV、S3 兼容存储），加密同步快捷命令及分组顺序。<br>
-  Encrypted sync of quick commands and group order across all supported services: GitHub Gist, WebDAV and S3-compatible storage.
+  支持所有同步方式（GitHub Gist、WebDAV、S3 兼容存储），加密同步快捷命令及分组顺序；同步失败或本地文件恢复时保留命令。<br>
+  Encrypted sync of quick commands and group order across all supported services: GitHub Gist, WebDAV and S3-compatible storage. Preserves commands through sync failures and local file recovery.
 
 - **管理员终端 · Administrator terminals**<br>
-  Windows 本地终端支持 UAC 提权、重连、单会话分屏和跨窗口移动。<br>
-  Windows local terminals with UAC elevation, reconnect, per-session splits and moves between windows.
+  Windows 本地终端支持 UAC 提权、重连、单会话分屏和跨窗口移动，并修正后台配色与提权入口提示。<br>
+  Windows local terminals with UAC elevation, reconnect, per-session splits and moves between windows, including fixes for background colors and privilege-entry tooltips.
 
 - **多会话分屏 · Session grids** · [PR #324](https://github.com/TooonyChen/finallyshell/pull/324)<br>
   2 / 4 / 6 / 8 格布局，支持旋转、拖放交换、放大和专注模式，保留各会话连接。<br>
-  包含按机器名排序、全部已打开会话分页和常驻格号角标；命令可发送给当前会话、当前页可见会话或全部页分屏会话。<br>
+  包含按机器名排序、全部已打开会话分页和常驻格号角标；命令可发送给当前会话、当前页可见会话或全部页分屏会话。适配窄格子和较大字体，避免控件遮挡。<br>
   Independent 2 / 4 / 6 / 8-cell grids with rotation, drag swaps, enlargement and focus mode, preserving connections.<br>
-  Includes ordering by machine name, pages for all open sessions, permanent cell numbers and command scopes for the current session, visible page or all grid pages.
+  Includes ordering by machine name, pages for all open sessions, permanent cell numbers and command scopes for the current session, visible page or all grid pages. Controls avoid overlap in narrow cells and with larger fonts.
 
 - **分组拖动排序 · Drag to reorder groups** · [PR #352](https://github.com/TooonyChen/finallyshell/pull/352)<br>
   快捷命令分组支持前后插入、Esc 取消和边缘滚动，松手保存，重启保留。<br>
@@ -66,10 +66,6 @@ The default `custom` branch contains additional features and fixes; `main` track
 - **侧栏选中样式 · Sidebar selection** · [PR #341](https://github.com/TooonyChen/finallyshell/pull/341)<br>
   会话和连接列表失去焦点后，仍保留选中底色。<br>
   Selected session and connection rows stay highlighted when the lists lose focus.
-
-- **自用功能修复 · Fixes for fork features**<br>
-  同步失败或本地文件恢复时保留快捷命令；修正本分支管理员终端的后台配色与提权入口提示，以及多会话分屏在窄格子和大字体下的控件遮挡。<br>
-  Preserve synced quick commands through failures and file recovery; fix colors and privilege-entry tooltips for this fork’s administrator terminals, and overlapping session-grid controls in narrow cells or with larger fonts.
 
 - **手动更新 · Manual updates**<br>
   自用源码及发布包均关闭自动更新，下载入口统一指向本仓库 Releases。<br>

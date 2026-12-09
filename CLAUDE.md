@@ -15,6 +15,8 @@ features and fixes; `main` tracks upstream. Before each personal release:
 - Update both READMEs to list only additions and fixes still absent from
   upstream. Once upstream includes a feature, remove it from the fork's
   differences. If only part was merged, describe only the remaining delta.
+- Group each feature’s capabilities and compatibility fixes under that
+  feature, with its corresponding PR. Do not repeat them in umbrella entries.
 - Record the comparison commit and review date. Distinguish upstream
   `main` from its latest stable release and from the release's source base.
 - Write new release notes around the remaining fork changes. Do not repeat
