@@ -27,7 +27,7 @@ An SSH client fork of <a href="https://github.com/TooonyChen/finallyshell">Tooon
 
 ## 关于本仓库 · About
 
-本仓库是 [TooonyChen/finallyshell](https://github.com/TooonyChen/finallyshell) 的 **个人自用复刻**，由 [loooinfo](https://github.com/loooinfo) 维护。
+本仓库是 [TooonyChen/finallyshell](https://github.com/TooonyChen/finallyshell) 的 **个人自用复刻**。
 
 默认分支 `custom` 包含自用功能与修复；`main` 跟踪上游。
 
