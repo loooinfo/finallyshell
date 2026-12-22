@@ -6,6 +6,8 @@ Personal fork release notes, newest first, in English and Simplified Chinese. Ol
 
 ### English
 
+- **[Preview · 0.6.2-custom.20261222.1]** Add an optional **Names only** toggle to the Commands toolbar. Off by default, it hides inline previews and line counts while keeping full-command tooltips, search and sending. The display preference is saved locally and applies across panel windows. Follows up closed issue #258 and PR #259 without replacing upstream defaults.
+
 - **[Preview · 0.6.2-custom.20261222.1]** Merge upstream through `30f3ebf`, retaining encrypted quick-command sync, Windows administrator terminals, session grids and host-key re-verification. Includes cursor styles, SFTP directory following, native delete menus and merge/replace/skip file-conflict handling. Quick-command group ordering and sidebar selection colors are now included upstream.
 - **[Preview · 0.6.2-custom.20261222.1]** Reconcile PR #361 for issue #360 with host-key refresh: preserve rekey trust without duplicate prompts or entries; include the original concurrent-confirmation and 8 MiB SFTP rekey tests. This build is published as a personal preview.
 
@@ -21,6 +23,8 @@ Personal fork release notes, newest first, in English and Simplified Chinese. Ol
 - Retains encrypted quick-command sync, Windows administrator terminals and independent 2/4/6/8-cell session grids from 0.6.1. Upstream base remains `4f21243` after stable 0.6.0.
 
 ### 简体中文
+
+- **[预览 · 0.6.2-custom.20261222.1]** 命令工具栏新增可选“仅显示名称”，默认关闭；隐藏正文预览与行数，保留完整悬停提示、正文搜索和发送。显示偏好仅保存在本机，对各面板窗口生效；跟进已关闭的 #258 / #259，保留上游默认显示方式。
 
 - **[预览 · 0.6.2-custom.20261222.1]** 合入上游 `30f3ebf`，保留加密快捷命令同步、Windows 管理员终端、会话分屏及主机密钥重新核验；同步终端光标样式、SFTP 目录跟随、原生删除菜单及文件冲突时合并、替换或跳过。分组拖动排序和侧栏选中样式已由上游包含。
 - **[预览 · 0.6.2-custom.20261222.1]** 协调 #360 对应 PR #361 与主机密钥刷新修复，重协商复用已信任密钥，避免重复弹窗和重复记录；保留原 PR 的并发确认及 8 MiB SFTP 重协商测试。本次构建发布为自用预览版。

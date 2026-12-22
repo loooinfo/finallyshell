@@ -43,6 +43,10 @@ The default `custom` branch contains additional features and fixes; `main` track
 
 ## ✨ 新增功能 · Added
 
+- **快捷命令仅显示名称 · Names-only quick commands** · [议题 #258](https://github.com/TooonyChen/finallyshell/issues/258)<br>
+  在“命令”工具栏勾选“仅显示名称”，隐藏正文预览与行数；默认关闭，悬停显示完整命令，搜索和发送保持完整正文。选项保存在本机并应用到各面板窗口。<br>
+  Enable **Names only** in the Commands toolbar to hide inline previews and line counts. Off by default; tooltips, search and sending keep the full command. Saved locally and applied across panel windows.
+
 - **快捷命令同步 · Quick-command sync**<br>
   支持所有同步方式（GitHub Gist、WebDAV、S3 兼容存储），加密同步快捷命令及分组顺序；同步失败或本地文件恢复时保留命令。<br>
   Encrypted sync of quick commands and group order across all supported services: GitHub Gist, WebDAV and S3-compatible storage. Preserves commands through sync failures and local file recovery.
@@ -74,6 +78,8 @@ The default `custom` branch contains additional features and fixes; `main` track
 已合入上游 `30f3ebf`，包括快捷命令分组拖动排序（#352）、侧栏选中样式（#341）、终端光标样式（#349）、终端与 SFTP 目录同步（#350）、原生 SFTP 删除菜单（#344）及文件冲突时合并、替换或跳过（#354）。
 
 Includes upstream through `30f3ebf`: quick-command group ordering, sidebar selection colors, cursor styles, SFTP directory following, native delete menus and merge/replace/skip choices for file conflicts.
+
+![快捷命令仅显示名称](docs/screenshots/quick-command-names-only-zh-CN.png)
 
 ![SSH 主机密钥重新核验](docs/screenshots/host-key-changed-en.png)
 
