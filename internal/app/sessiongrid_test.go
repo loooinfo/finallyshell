@@ -723,8 +723,19 @@ func TestSessionGridIndependentSSHAndFiles(t *testing.T) {
 	}
 	// Report real shell directories and wait for both asynchronous SFTP
 	// listings before checking that switching cells preserves them.
+	// Establish the initial directory first: a baseline report intentionally
+	// preserves a directory the user already browsed in the file panel.
+	reportDir(first, home)
+	reportDir(second, home)
+	p.until(t, "both initial shell directories", func() bool {
+		return first.pane().shell.dir == home && second.pane().shell.dir == home
+	})
 	reportDir(first, home+"/a")
 	reportDir(second, home+"/b")
+	// Feed injects terminal output without the SSH reader's output signal.
+	// Wake the followers as a command changing directory would.
+	first.shellCommandSent()
+	second.shellCommandSent()
 	p.until(t, "both independent directories", func() bool {
 		return first.files.cwd == home+"/a" && !first.files.loading &&
 			second.files.cwd == home+"/b" && !second.files.loading
