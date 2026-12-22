@@ -91,7 +91,7 @@ SHOT_DIR=/tmp/shots go test ./internal/app
 
 ## Screenshots
 
-The screenshots in `README.md` and `README.zh-CN.md` live in
+The screenshots in `README.md` (Chinese) and `README.en.md` (English) live in
 `docs/screenshots/`, one per language (`-en.png`, `-zh-CN.png`).
 Regenerate them with:
 
@@ -134,7 +134,7 @@ thing, and what they say about official sources the same as the READMEs.
 
 Before preparing a personal release, fetch the latest upstream `main` and stable release, then check the related PR statuses and actual upstream code. An equivalent upstream implementation counts even when the original PR was closed. Refresh both READMEs' comparison commit and review date, and list only features or fixes upstream still lacks. Remove merged functionality from the fork's differences; for partial merges, describe only the remaining changes. New release notes must not present inherited upstream behavior as fork-only additions. Historical notes remain records of their release's source base.
 
-For this personal fork, use `.github/workflows/custom-release.yml` on `custom` after adding bilingual changelog notes. It checks the base version is the latest published upstream version (including previews), without its suffix, plus `0.0.1`, and the personal suffix is `-custom.YYYYMMDD.N`; it runs CI, and publishes a validated Windows x64 portable ZIP with SHA-256 and build provenance. The workflow defaults to a personal preview (`prerelease=true`); `prerelease=false` publishes a regular personal release. Before building, the workflow fetches upstream main and rejects a source that does not contain that exact commit. Previews explicitly use `--prerelease --latest=false`; publishing verifies the release kind and tag source. Personal `mygo.json` omits `updates`; downloads are manual. The production and preview workflows described below belong to upstream.
+For this personal fork, use `.github/workflows/custom-release.yml` on `custom` after adding bilingual changelog notes. It checks the base version is the latest published upstream version (including previews), without its suffix, plus `0.0.1`, and the personal suffix is `-custom.YYYYMMDD.N`; it runs CI, and publishes a validated Windows x64 portable ZIP with SHA-256 and build provenance. Every personal release is published as a regular GitHub release and explicitly marked as Latest. GitHub prereleases cannot carry that label. Before building, the workflow fetches upstream main and rejects a source that does not contain that exact commit. Publishing uses `--latest` and verifies the release kind, tag source and `/releases/latest` tag. The portable package includes the Chinese `README.md` and English `README.en.md`. Personal `mygo.json` omits `updates`; downloads are manual. The production and preview workflows described below belong to upstream.
 
 A release is a version's section in `CHANGELOG.md`: write it, merge it,
 then push main to the `production` branch.

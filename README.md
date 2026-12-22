@@ -1,76 +1,76 @@
 <p align="center"><img src="resources/icon.png" width="72" height="72" alt="Finallyshell icon"></p>
-<h1 align="center">Finallyshell · Personal fork</h1>
+<h1 align="center">Finallyshell · 自用复刻</h1>
 <p align="center">
-  <a href="https://github.com/loooinfo/finallyshell/releases/tag/v0.6.2-custom.20261222.2"><img src="https://img.shields.io/badge/preview-0.6.2--custom.20261222.2-2563eb" alt="0.6.2-custom.20261222.2 preview"></a>
+  <a href="https://github.com/loooinfo/finallyshell/releases/tag/v0.6.2-custom.20261222.2"><img src="https://img.shields.io/github/v/release/loooinfo/finallyshell?label=Latest&amp;color=2563eb" alt="Latest personal release"></a>
   <a href="https://github.com/loooinfo/finallyshell/tree/custom"><img src="https://img.shields.io/badge/branch-custom-16a34a" alt="custom branch"></a>
   <img src="https://img.shields.io/badge/Windows-x64-64748b" alt="Windows x64">
   <img src="https://img.shields.io/badge/updates-manual-64748b" alt="Manual updates">
 </p>
 
-<p align="center"><b>English</b> · <a href="README.zh-CN.md">简体中文</a><br>
-<a href="https://github.com/loooinfo/finallyshell/releases/tag/v0.6.2-custom.20261222.2">Download the personal preview</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="docs/en/features.md">Feature documentation</a></p>
+<p align="center"><a href="README.en.md">English</a> · <b>简体中文</b><br>
+<a href="https://github.com/loooinfo/finallyshell/releases/tag/v0.6.2-custom.20261222.2">下载自用版</a> · <a href="CHANGELOG.md">更新记录</a> · <a href="docs/zh-CN/features.md">功能文档</a></p>
 
-A personal SSH client fork of [TooonyChen/finallyshell](https://github.com/TooonyChen/finallyshell), maintained by [loooinfo](https://github.com/loooinfo). The default `custom` branch adds independent session grids, encrypted quick-command sync, Windows administrator terminals and audited fixes. `main` tracks upstream.
+本仓库是 [TooonyChen/finallyshell](https://github.com/TooonyChen/finallyshell) 的个人自用 SSH 客户端复刻，由 [loooinfo](https://github.com/loooinfo) 维护。默认 `custom` 分支增加独立会话分屏、加密快捷命令同步、Windows 管理员终端及经过审计的修复；`main` 跟踪上游。
 
-## Upstream and fork compared
+## 上游与自用版对照
 
-Reviewed on **2026-12-22** against upstream main [`30f3ebf`](https://github.com/TooonyChen/finallyshell/commit/30f3ebf6bfa0360f00aa3d30e922036182a941c5). Upstream's latest stable is **0.6.0**; its latest published preview is **0.6.1-preview.7**. This fork includes that main commit and the additions below.
+**核对日期：2026-12-22**；对比上游 main [`30f3ebf`](https://github.com/TooonyChen/finallyshell/commit/30f3ebf6bfa0360f00aa3d30e922036182a941c5)。上游最新正式版是 **0.6.0**，最新已发布预览版是 **0.6.1-preview.7**。本复刻已包含该 main 提交，并保留以下增量。
 
-| Capability | Upstream main `30f3ebf` | Personal `custom` branch |
+| 能力 | 上游 main `30f3ebf` | 自用 `custom` 分支 |
 |---|---|---|
-| Terminal splits | Multiple shells within one SSH session | Keeps those splits; also shows **independent server and local sessions together in 2 / 4 / 6 / 8-cell grids** |
-| Grid navigation and command scopes | No independent-session grid | Pages for all open sessions, machine-name ordering, cell numbers, rotation, drag swaps, enlargement and focus mode; send to current session, visible page or all grid pages ([PR #324](https://github.com/TooonyChen/finallyshell/pull/324)) |
-| Quick-command display | Names first, with command previews and line counts | Optional **Names only**, off by default; keeps full tooltips, body search and sending. Save failures restore the previous choice ([PR #378](https://github.com/TooonyChen/finallyshell/pull/378)) |
-| Quick-command cloud sync | Syncs connections and settings; commands remain local | Adds encrypted command/group/order sync through GitHub Gist, WebDAV and S3-compatible storage; preserves local commands through failed sync/recovery |
-| Windows local administrator terminals | Ordinary local terminals | Adds UAC elevation, reconnect, per-session splits and window moves |
-| Changed SSH host keys | Rejects the mismatch; no in-app replacement flow | Shows saved/new fingerprints and cache path; requires verification before replacing only that host's keys; keeps hashed hostnames and rejects detected external file edits ([PR #377](https://github.com/TooonyChen/finallyshell/pull/377)) |
-| Updates and release provenance | Upstream update channel | Manual downloads from this fork; portable ZIP includes SHA-256 and `BUILD_INFO.json`; release requires the latest upstream main to be included |
+| 终端分屏 | 同一个 SSH 会话内打开多个 shell | 保留原有分屏；增加**不同服务器及本地独立会话的 2 / 4 / 6 / 8 格网格** |
+| 分屏导航与命令范围 | 无独立会话网格 | 全部已打开会话分页、机器名排序、常驻格号、旋转、拖放交换、放大及专注模式；发送范围可选当前会话、当前页可见会话、全部页分屏会话（[PR #324](https://github.com/TooonyChen/finallyshell/pull/324)） |
+| 快捷命令显示 | 名称优先，同时显示正文预览与行数 | 可选**仅显示名称**，默认关闭；保留完整提示、正文搜索及发送，保存失败恢复原设置（[PR #378](https://github.com/TooonyChen/finallyshell/pull/378)） |
+| 快捷命令云同步 | 同步连接与设置，命令仅保存在本机 | 增加命令、分组及顺序的加密同步，支持 GitHub Gist、WebDAV 和 S3 兼容存储；同步失败及恢复时保留本地命令 |
+| Windows 本地管理员终端 | 普通本地终端 | 增加 UAC 提权、重连、单会话分屏及跨窗口移动 |
+| SSH 主机密钥变更 | 拒绝不匹配的密钥，无应用内替换流程 | 显示旧、新指纹及缓存路径，核验后仅替换对应主机记录；保留哈希主机名，拒绝检测到的外部文件修改（[PR #377](https://github.com/TooonyChen/finallyshell/pull/377)） |
+| 更新与构建信息 | 上游自动更新渠道 | 本复刻手动下载；便携 ZIP 附 SHA-256 和 `BUILD_INFO.json`，发布前要求已包含最新上游 main |
 
-## See the session-grid difference
+## 多会话分屏：直观看区别
 
-Upstream already supports splitting one SSH session into multiple shells. The added grid arranges **different connections** in one window: each cell retains its own terminal and connection, and the active cell selects its server monitor and file panel.
+上游已经支持把一个 SSH 会话分成多个 shell。本复刻额外把**不同连接**放到同一个窗口：每格保留自己的终端和连接，当前格决定侧栏监控与文件面板对应的服务器。
 
-| Upstream: main window | Fork: four independent sessions |
+| 上游：主窗口 | 自用版：四个独立会话 |
 |---|---|
-| ![Upstream main window](docs/screenshots/upstream-main-30f3ebf-en.png) | ![Four independent session cells](docs/screenshots/session-grid-en.png) |
+| ![上游主窗口](docs/screenshots/upstream-main-30f3ebf-zh-CN.png) | ![四个独立会话分屏](docs/screenshots/session-grid-zh-CN.png) |
 
-The upstream image is copied unchanged from that commit's documentation. Fork images are rendered by current UI tests with demo terminal data; they show actual controls and layouts.
+上游图片原样取自该提交的文档。复刻图片由当前代码的 UI 测试配演示终端数据生成，展示实际控件与布局。
 
-**More sessions than cells:** switch pages without reconnecting. The screenshot shows page 2 of an eight-session, four-cell grid, with permanent cell markers.
+**会话多于格子时自动分页：** 翻页不重新连接。下图为八个会话、四格布局的第 2 页，并显示常驻格号角标。
 
-![Paged session grid](docs/screenshots/session-grid-pages-en.png)
+![多会话分屏分页](docs/screenshots/session-grid-pages-zh-CN.png)
 
 <details>
-<summary>Eight-cell focus mode and explicit command scopes</summary>
+<summary>查看八格专注模式与明确的命令发送范围</summary>
 
-![Eight-cell focus mode](docs/screenshots/session-grid-focus-en.png)
+![八格专注模式](docs/screenshots/session-grid-focus-zh-CN.png)
 
-![Current session, visible page or all pages](docs/screenshots/session-grid-command-scopes-en.png)
+![当前会话、当前页或全部页](docs/screenshots/session-grid-command-scopes-zh-CN.png)
 
 </details>
 
-## Names-only commands and host-key verification
+## 仅显示名称与主机密钥重新核验
 
-Enable **Names only** in the Commands toolbar to hide previews and line counts. The complete command remains available in the tooltip, search, editor and send action. This follows up closed issue #258 / PR #259 while retaining upstream's default display. The preference is saved locally and applies to separate panel windows; a failed save restores the previous display and reports the error.
+在命令工具栏勾选**仅显示名称**，隐藏正文预览和行数。完整命令仍用于悬停提示、搜索、编辑与发送。此功能跟进已关闭的 #258 / #259，同时保留上游默认显示方式。选项保存在本机，对独立面板窗口生效；保存失败会恢复原显示并提示错误。
 
-![Names-only quick commands](docs/screenshots/quick-command-names-only-en.png)
+![快捷命令仅显示名称](docs/screenshots/quick-command-names-only-zh-CN.png)
 
-After a server reinstall or key rotation, compare the saved/new fingerprints and verify the new key before replacing it. Reject or Escape preserves the cache. The default Windows cache is `%APPDATA%\finallyshell\known_hosts`. Refresh retains hashed hostnames, checks the exact file snapshot before replacement and bounds the old-fingerprint list so actions stay visible. The combined #360 / #361 rekey fix avoids repeat prompts for an already trusted key.
+服务器重装或密钥变更后，先对比旧、新指纹并核验新密钥，再确认替换。拒绝或 Esc 保留缓存；Windows 默认路径为 `%APPDATA%\finallyshell\known_hosts`。刷新保留哈希主机名，在替换前检查同一份文件快照，旧指纹列表限制滚动高度，确保按钮可见。已协调 #360 / #361 的重协商修复，已信任密钥不会重复弹窗。
 
-![Changed host-key verification](docs/screenshots/host-key-changed-en.png)
+![SSH 主机密钥重新核验](docs/screenshots/host-key-changed-zh-Hans.png)
 
-## Included upstream updates
+## 已同步的上游更新
 
-The latest upstream main is included: quick-command group drag ordering (#352), sidebar selection styles (#341), cursor styles (#349), terminal/SFTP directory following (#350), native SFTP delete menus (#344) and merge/replace/skip choices for file conflicts (#354). These are inherited upstream features; the remaining command-sync addition includes synchronizing group order.
+已包含最新上游 main：快捷命令分组拖动排序（#352）、侧栏选中样式（#341）、终端光标样式（#349）、终端与 SFTP 目录跟随（#350）、原生 SFTP 删除菜单（#344）及文件冲突时合并、替换或跳过（#354）。这些能力来自上游；自用快捷命令同步的剩余增量包括同步分组顺序。
 
-## Download and update
+## 下载与更新
 
-**Windows x64 personal preview `0.6.2-custom.20261222.2`:** [Download the ZIP](https://github.com/loooinfo/finallyshell/releases/download/v0.6.2-custom.20261222.2/finallyshell-0.6.2-custom.20261222.2-windows-amd64.zip) · [Release notes and checksum](https://github.com/loooinfo/finallyshell/releases/tag/v0.6.2-custom.20261222.2).
+**Windows x64 自用版 `0.6.2-custom.20261222.2`：** [下载 ZIP](https://github.com/loooinfo/finallyshell/releases/download/v0.6.2-custom.20261222.2/finallyshell-0.6.2-custom.20261222.2-windows-amd64.zip) · [发行说明与校验文件](https://github.com/loooinfo/finallyshell/releases/tag/v0.6.2-custom.20261222.2)。
 
-Extract the complete ZIP, keep `ghostty-vt.dll` beside `Finallyshell.exe`, and run the executable. Automatic updates are disabled; download future personal releases here manually.
+完整解压 ZIP，保留 `Finallyshell.exe` 旁的 `ghostty-vt.dll`，运行 EXE。自用版关闭自动更新，后续版本从本仓库手动下载。
 
-The base is the highest published upstream base version (including previews) plus **0.0.1**: `0.6.1-preview.7` → **0.6.2**. Personal revisions increase only `-custom.YYYYMMDD.N`. This preview does not replace the repository's stable Latest release.
+基础号固定为上游最新已发布基础版本（含预览版）加 **0.0.1**：`0.6.1-preview.7` → **0.6.2**。自用修订仅递增 `-custom.YYYYMMDD.N` 后缀。每次发布的最后一个自用版都会设为 GitHub **Latest**，可从[最新发行版](https://github.com/loooinfo/finallyshell/releases/latest)下载。
 
-The ZIP contains both READMEs, the changelog, licenses and `BUILD_INFO.json` with source/upstream commits and file hashes. See [CHANGELOG.md](CHANGELOG.md) for the audit fixes and [development documentation](docs/en/development.md#releasing) for the release process.
+包内含两份 README、更新记录、许可证及 `BUILD_INFO.json`，记录源码、上游提交和文件校验值。审计修复见 [CHANGELOG.md](CHANGELOG.md)，发布流程见[开发文档](docs/zh-CN/development.md#发布)。
 
-Original project and attribution: [upstream repository](https://github.com/TooonyChen/finallyshell) · [LICENSE](LICENSE).
+原项目与作者信息：[上游仓库](https://github.com/TooonyChen/finallyshell) · [LICENSE](LICENSE)。

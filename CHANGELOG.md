@@ -6,6 +6,8 @@ Personal fork release notes, newest first, in English and Simplified Chinese. Ol
 
 ### English
 
+- **[Repository revision]** Make Chinese the default `README.md`, with English in `README.en.md` and a compatibility link from `README.zh-CN.md`. Publish each personal release as a regular GitHub release and explicitly mark it Latest; verify the Latest tag after publishing.
+
 - **[Audit revision · 0.6.2-custom.20261222.2]** Fix four reproduced regressions: external known_hosts edits causing a panic or overwriting a newer key decision; hashed hostnames becoming plaintext after key replacement; verification/actions scrolling offscreen with many old fingerprints; and Names only appearing changed after settings-save failure. Add snapshot checks, hashed replacements, a bounded fingerprint list and display rollback with an error notice.
 - **[Audit revision · 0.6.2-custom.20261222.2]** Require the latest upstream main to be an ancestor of the release source, explicitly keep previews out of Latest, and verify published source/kind. Rewrite both READMEs with an upstream/fork comparison table and current screenshots of independent session grids, paging, command scopes and names-only commands. Source base remains upstream `30f3ebf`; personal base stays `0.6.2`. Stabilize the independent-session SFTP regression by reporting real shell directories and waiting for both asynchronous listings before asserting isolation.
 
@@ -26,6 +28,8 @@ Personal fork release notes, newest first, in English and Simplified Chinese. Ol
 - Retains encrypted quick-command sync, Windows administrator terminals and independent 2/4/6/8-cell session grids from 0.6.1. Upstream base remains `4f21243` after stable 0.6.0.
 
 ### 简体中文
+
+- **[仓库修订]** 默认 `README.md` 改为中文，英文保存在 `README.en.md`，原 `README.zh-CN.md` 保留跳转入口。每次发布普通 GitHub 自用发行版并显式设为 Latest，发布后核验最新标签。
 
 - **[审计修订 · 0.6.2-custom.20261222.2]** 修复四项已复现回归：known_hosts 被外部修改时越界或覆盖新密钥决定、替换哈希记录后变成明文主机名、旧指纹过多时核验和操作按钮超出窗口、仅显示名称的设置保存失败后仍显示切换成功。增加快照校验、保留哈希主机名、限制指纹列表滚动高度，保存失败恢复显示并提示错误。
 - **[审计修订 · 0.6.2-custom.20261222.2]** 发布前要求源码已包含最新上游 main，预览版显式排除 Latest，并核验发布类型和源码提交。中英文 README 新增上游与复刻对照表，以及独立会话分屏、分页、命令发送范围和仅显示名称的实际截图。上游基准保持 `30f3ebf`，自用基础号保持 `0.6.2`。独立会话 SFTP 回归改用实际 shell 目录报告，并等待两份异步列表完成后再检查隔离，避免误判。

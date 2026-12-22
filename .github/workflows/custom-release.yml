@@ -3,11 +3,6 @@ name: custom release
 # Run once per completed update round, after adding bilingual changelog notes.
 on:
   workflow_dispatch:
-    inputs:
-      prerelease:
-        description: Publish as a personal preview
-        type: boolean
-        default: true
 
 permissions:
   contents: read
@@ -83,7 +78,7 @@ jobs:
       UPSTREAM_COMMIT: ${{ needs.version.outputs.upstream_commit }}
       SOURCE_COMMIT: ${{ github.sha }}
       VALIDATION_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-      PRERELEASE: ${{ inputs.prerelease }}
+      PRERELEASE: "false"
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
@@ -112,17 +107,17 @@ jobs:
           printf '\nVersion basis / 版本依据: `%s` + `0.0.1`; personal revisions change only the custom suffix. 自用修订仅更改 custom 后缀。\n' "$UPSTREAM_VERSION_BASE" >> notes.md
       - name: Publish
         run: |
-          release_flags=(--prerelease --latest=false)
-          title="$VERSION 自用预览版 / Personal preview"
-          if [ "$PRERELEASE" != true ]; then
-            release_flags=(--latest)
-            title="$VERSION 自用版 / Personal fork"
-          fi
+          title="$VERSION 自用版 / Personal fork"
           gh release create "v$VERSION" upload/* --target "$SOURCE_COMMIT" \
-            --title "$title" --notes-file notes.md "${release_flags[@]}"
+            --title "$title" --notes-file notes.md --prerelease=false --latest
           published_preview=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/v$VERSION" --jq .prerelease)
           published_source=$(gh api "repos/$GITHUB_REPOSITORY/commits/v$VERSION" --jq .sha)
           if [ "$published_preview" != "$PRERELEASE" ] || [ "$published_source" != "$SOURCE_COMMIT" ]; then
             echo "::error::Published release kind or source differs from the requested build"
+            exit 1
+          fi
+          published_latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          if [ "$published_latest" != "v$VERSION" ]; then
+            echo "::error::The newly published personal release is not Latest"
             exit 1
           fi

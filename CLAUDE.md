@@ -22,6 +22,11 @@ features and fixes; `main` tracks upstream. Before each personal release:
 - Write new release notes around the remaining fork changes. Do not repeat
   merged contributions as fork-only features. Preserve historical notes
   as records of the versions and upstream bases they described.
+- Use Chinese in the default `README.md`, with English in `README.en.md`.
+  Keep `README.zh-CN.md` as a compatibility link to the Chinese homepage.
+- Publish each new personal release as a regular GitHub release with
+  `--latest`, and verify `/releases/latest` points to its tag. GitHub
+  prereleases cannot carry the Latest label.
 - Keep public copy objective and bilingual. Identify the repository and
   maintainer; avoid conversation terms such as "we", "our", "this round"
   or instructions addressed to the user and assistant.
@@ -95,7 +100,8 @@ Work is issue-driven; the `issue-workflow` skill
 - Docs: behavior goes in `features.md`, files and settings keys in
   `configuration.md`, building and the code in `development.md`, each in
   `docs/en/` and `docs/zh-CN/`: change both languages together, keeping
-  the same headings in the same order. `README.md` and `README.zh-CN.md`
+  the same headings in the same order. `README.md` (Chinese) and
+  `README.en.md` (English)
   show the headline features and must say the same thing; when a scene
   they show changes, run `go run ./tools/screenshots` and commit
   `docs/screenshots/`.

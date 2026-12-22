@@ -32,7 +32,7 @@ files = {name: (dist / name).read_bytes() for name in (
     "Finallyshell.exe", "ghostty-vt.dll", "LICENSE.txt", "THIRD_PARTY_LICENSES.txt",
 )}
 files.update({name: Path(name).read_bytes() for name in (
-    "README.md", "README.zh-CN.md", "CHANGELOG.md", "LICENSE",
+    "README.md", "README.en.md", "CHANGELOG.md", "LICENSE",
 )})
 hashes = {name: hashlib.sha256(data).hexdigest() for name, data in files.items()}
 info = {

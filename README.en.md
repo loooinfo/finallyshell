@@ -1,0 +1,76 @@
+<p align="center"><img src="resources/icon.png" width="72" height="72" alt="Finallyshell icon"></p>
+<h1 align="center">Finallyshell · Personal fork</h1>
+<p align="center">
+  <a href="https://github.com/loooinfo/finallyshell/releases/tag/v0.6.2-custom.20261222.2"><img src="https://img.shields.io/github/v/release/loooinfo/finallyshell?label=Latest&amp;color=2563eb" alt="Latest personal release"></a>
+  <a href="https://github.com/loooinfo/finallyshell/tree/custom"><img src="https://img.shields.io/badge/branch-custom-16a34a" alt="custom branch"></a>
+  <img src="https://img.shields.io/badge/Windows-x64-64748b" alt="Windows x64">
+  <img src="https://img.shields.io/badge/updates-manual-64748b" alt="Manual updates">
+</p>
+
+<p align="center"><b>English</b> · <a href="README.md">简体中文</a><br>
+<a href="https://github.com/loooinfo/finallyshell/releases/tag/v0.6.2-custom.20261222.2">Download the latest personal release</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="docs/en/features.md">Feature documentation</a></p>
+
+A personal SSH client fork of [TooonyChen/finallyshell](https://github.com/TooonyChen/finallyshell), maintained by [loooinfo](https://github.com/loooinfo). The default `custom` branch adds independent session grids, encrypted quick-command sync, Windows administrator terminals and audited fixes. `main` tracks upstream.
+
+## Upstream and fork compared
+
+Reviewed on **2026-12-22** against upstream main [`30f3ebf`](https://github.com/TooonyChen/finallyshell/commit/30f3ebf6bfa0360f00aa3d30e922036182a941c5). Upstream's latest stable is **0.6.0**; its latest published preview is **0.6.1-preview.7**. This fork includes that main commit and the additions below.
+
+| Capability | Upstream main `30f3ebf` | Personal `custom` branch |
+|---|---|---|
+| Terminal splits | Multiple shells within one SSH session | Keeps those splits; also shows **independent server and local sessions together in 2 / 4 / 6 / 8-cell grids** |
+| Grid navigation and command scopes | No independent-session grid | Pages for all open sessions, machine-name ordering, cell numbers, rotation, drag swaps, enlargement and focus mode; send to current session, visible page or all grid pages ([PR #324](https://github.com/TooonyChen/finallyshell/pull/324)) |
+| Quick-command display | Names first, with command previews and line counts | Optional **Names only**, off by default; keeps full tooltips, body search and sending. Save failures restore the previous choice ([PR #378](https://github.com/TooonyChen/finallyshell/pull/378)) |
+| Quick-command cloud sync | Syncs connections and settings; commands remain local | Adds encrypted command/group/order sync through GitHub Gist, WebDAV and S3-compatible storage; preserves local commands through failed sync/recovery |
+| Windows local administrator terminals | Ordinary local terminals | Adds UAC elevation, reconnect, per-session splits and window moves |
+| Changed SSH host keys | Rejects the mismatch; no in-app replacement flow | Shows saved/new fingerprints and cache path; requires verification before replacing only that host's keys; keeps hashed hostnames and rejects detected external file edits ([PR #377](https://github.com/TooonyChen/finallyshell/pull/377)) |
+| Updates and release provenance | Upstream update channel | Manual downloads from this fork; portable ZIP includes SHA-256 and `BUILD_INFO.json`; release requires the latest upstream main to be included |
+
+## See the session-grid difference
+
+Upstream already supports splitting one SSH session into multiple shells. The added grid arranges **different connections** in one window: each cell retains its own terminal and connection, and the active cell selects its server monitor and file panel.
+
+| Upstream: main window | Fork: four independent sessions |
+|---|---|
+| ![Upstream main window](docs/screenshots/upstream-main-30f3ebf-en.png) | ![Four independent session cells](docs/screenshots/session-grid-en.png) |
+
+The upstream image is copied unchanged from that commit's documentation. Fork images are rendered by current UI tests with demo terminal data; they show actual controls and layouts.
+
+**More sessions than cells:** switch pages without reconnecting. The screenshot shows page 2 of an eight-session, four-cell grid, with permanent cell markers.
+
+![Paged session grid](docs/screenshots/session-grid-pages-en.png)
+
+<details>
+<summary>Eight-cell focus mode and explicit command scopes</summary>
+
+![Eight-cell focus mode](docs/screenshots/session-grid-focus-en.png)
+
+![Current session, visible page or all pages](docs/screenshots/session-grid-command-scopes-en.png)
+
+</details>
+
+## Names-only commands and host-key verification
+
+Enable **Names only** in the Commands toolbar to hide previews and line counts. The complete command remains available in the tooltip, search, editor and send action. This follows up closed issue #258 / PR #259 while retaining upstream's default display. The preference is saved locally and applies to separate panel windows; a failed save restores the previous display and reports the error.
+
+![Names-only quick commands](docs/screenshots/quick-command-names-only-en.png)
+
+After a server reinstall or key rotation, compare the saved/new fingerprints and verify the new key before replacing it. Reject or Escape preserves the cache. The default Windows cache is `%APPDATA%\finallyshell\known_hosts`. Refresh retains hashed hostnames, checks the exact file snapshot before replacement and bounds the old-fingerprint list so actions stay visible. The combined #360 / #361 rekey fix avoids repeat prompts for an already trusted key.
+
+![Changed host-key verification](docs/screenshots/host-key-changed-en.png)
+
+## Included upstream updates
+
+The latest upstream main is included: quick-command group drag ordering (#352), sidebar selection styles (#341), cursor styles (#349), terminal/SFTP directory following (#350), native SFTP delete menus (#344) and merge/replace/skip choices for file conflicts (#354). These are inherited upstream features; the remaining command-sync addition includes synchronizing group order.
+
+## Download and update
+
+**Windows x64 personal release `0.6.2-custom.20261222.2`:** [Download the ZIP](https://github.com/loooinfo/finallyshell/releases/download/v0.6.2-custom.20261222.2/finallyshell-0.6.2-custom.20261222.2-windows-amd64.zip) · [Release notes and checksum](https://github.com/loooinfo/finallyshell/releases/tag/v0.6.2-custom.20261222.2).
+
+Extract the complete ZIP, keep `ghostty-vt.dll` beside `Finallyshell.exe`, and run the executable. Automatic updates are disabled; download future personal releases here manually.
+
+The base is the highest published upstream base version (including previews) plus **0.0.1**: `0.6.1-preview.7` → **0.6.2**. Personal revisions increase only `-custom.YYYYMMDD.N`. Each newly published personal release is explicitly marked as GitHub **Latest**; download it from the [latest release](https://github.com/loooinfo/finallyshell/releases/latest).
+
+The ZIP contains both READMEs, the changelog, licenses and `BUILD_INFO.json` with source/upstream commits and file hashes. See [CHANGELOG.md](CHANGELOG.md) for the audit fixes and [development documentation](docs/en/development.md#releasing) for the release process.
+
+Original project and attribution: [upstream repository](https://github.com/TooonyChen/finallyshell) · [LICENSE](LICENSE).
