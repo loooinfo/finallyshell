@@ -30,9 +30,9 @@
 
 默认分支 `custom` 包含自用功能与修复；`main` 跟踪上游。
 
-> **对比基准 / Comparison base:** 上游提交 [`4f21243`](https://github.com/TooonyChen/finallyshell/commit/4f21243e4ffb4325279dbd00790dd32429d2022d)，位于正式版 `0.6.0` 之后。
+> **对比基准 / Comparison base:** 上游提交 [`30f3ebf`](https://github.com/TooonyChen/finallyshell/commit/30f3ebf6bfa0360f00aa3d30e922036182a941c5)，位于正式版 `0.6.0` 之后。
 
-> **差异核对 / Reviewed:** 2026-12-09。以下仅列出该上游基准尚未包含的新增与修订。
+> **差异核对 / Reviewed:** 2026-12-22。以下仅列出该上游基准尚未包含的新增与修订。
 
 ## ✨ 新增功能
 
@@ -46,25 +46,25 @@
   2 / 4 / 6 / 8 格布局，支持旋转、拖放交换、放大和专注模式，保留各会话连接。<br>
   包含按机器名排序、全部已打开会话分页和常驻格号角标；命令可发送给当前会话、当前页可见会话或全部页分屏会话。适配窄格子和较大字体，避免控件遮挡。
 
-- **分组拖动排序** · [PR #352](https://github.com/TooonyChen/finallyshell/pull/352)<br>
-  快捷命令分组支持前后插入、Esc 取消和边缘滚动，松手保存，重启保留。
 
 ## 🔧 修订内容
 
 - **SSH 主机密钥重新核验** · [议题 #373](https://github.com/TooonyChen/finallyshell/issues/373)<br>
-  服务器重装或密钥变更后，弹窗显示旧、新指纹和缓存文件路径；核验并确认后仅替换该主机的旧记录，拒绝或 Esc 保留原记录。Windows 默认缓存为 `%APPDATA%\finallyshell\known_hosts`。
+  服务器重装或密钥变更后，弹窗显示旧、新指纹和缓存文件路径；核验并确认后仅替换该主机的旧记录，拒绝或 Esc 保留原记录；同一密钥在 SSH 重协商时不会重复弹窗（#360 / #361）。Windows 默认缓存为 `%APPDATA%\finallyshell\known_hosts`。
 
-- **侧栏选中样式** · [PR #341](https://github.com/TooonyChen/finallyshell/pull/341)<br>
-  会话和连接列表失去焦点后，仍保留选中底色。
 
 - **手动更新**<br>
   自用源码及发布包均关闭自动更新，下载入口统一指向本仓库 Releases。
+
+## 已同步的上游更新
+
+已合入上游 `30f3ebf`，包括快捷命令分组拖动排序（#352）、侧栏选中样式（#341）、终端光标样式（#349）、终端与 SFTP 目录同步（#350）、原生 SFTP 删除菜单（#344）及文件冲突时合并、替换或跳过（#354）。
 
 ![SSH 主机密钥重新核验](docs/screenshots/host-key-changed-zh-Hans.png)
 
 ## 下载与更新
 
-**Windows x64 便携版：** 从 [本仓库 Releases](https://github.com/loooinfo/finallyshell/releases/latest) 下载 ZIP，完整解压，保留 `ghostty-vt.dll`，运行 `Finallyshell.exe`。
+**Windows x64 自用预览版 `0.6.2-custom.20261222.1`：** 从 [本次预览版](https://github.com/loooinfo/finallyshell/releases/tag/v0.6.2-custom.20261222.1) 下载 ZIP，完整解压，保留 `ghostty-vt.dll`，运行 `Finallyshell.exe`。
 
 本分支基础版本始终为 **上游最新已发布版本（包含预览版）的基础号 + `0.0.1`**。同一基础版本的自用修订使用 `-custom.YYYYMMDD.N` 后缀，不重复递增基础号。
 

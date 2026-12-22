@@ -35,10 +35,10 @@ This fork of [TooonyChen/finallyshell](https://github.com/TooonyChen/finallyshel
 
 The default `custom` branch contains additional features and fixes; `main` tracks upstream.
 
-> **对比基准 / Comparison base:** 上游提交 [`4f21243`](https://github.com/TooonyChen/finallyshell/commit/4f21243e4ffb4325279dbd00790dd32429d2022d)，位于正式版 `0.6.0` 之后。
-> Upstream commit `4f21243`, after stable release `0.6.0`.
+> **对比基准 / Comparison base:** 上游提交 [`30f3ebf`](https://github.com/TooonyChen/finallyshell/commit/30f3ebf6bfa0360f00aa3d30e922036182a941c5)，位于正式版 `0.6.0` 之后。
+> Upstream commit `30f3ebf`, after stable release `0.6.0`.
 
-> **差异核对 / Reviewed:** 2026-12-09。以下仅列出该上游基准尚未包含的新增与修订。
+> **差异核对 / Reviewed:** 2026-12-22。以下仅列出该上游基准尚未包含的新增与修订。
 > Only additions and fixes absent from this upstream base are listed below.
 
 ## ✨ 新增功能 · Added
@@ -57,31 +57,31 @@ The default `custom` branch contains additional features and fixes; `main` track
   Independent 2 / 4 / 6 / 8-cell grids with rotation, drag swaps, enlargement and focus mode, preserving connections.<br>
   Includes ordering by machine name, pages for all open sessions, permanent cell numbers and command scopes for the current session, visible page or all grid pages. Controls avoid overlap in narrow cells and with larger fonts.
 
-- **分组拖动排序 · Drag to reorder groups** · [PR #352](https://github.com/TooonyChen/finallyshell/pull/352)<br>
-  快捷命令分组支持前后插入、Esc 取消和边缘滚动，松手保存，重启保留。<br>
-  Drag quick-command groups before or after another group, cancel with Esc, scroll at list edges and preserve the order across restarts.
 
 ## 🔧 修订内容 · Revised
 
 - **SSH 主机密钥重新核验 · Re-verify SSH host keys** · [议题 #373](https://github.com/TooonyChen/finallyshell/issues/373)<br>
-  服务器重装或密钥变更后，弹窗显示旧、新指纹和缓存文件路径；核验并确认后仅替换该主机的旧记录，拒绝或 Esc 保留原记录。Windows 默认缓存为 `%APPDATA%\finallyshell\known_hosts`。<br>
-  After a server reinstall or key rotation, compare saved and new fingerprints and verify the new key before replacing that host's cached key. Reject or Esc preserves the saved key; the dialog shows the cache path.
+  服务器重装或密钥变更后，弹窗显示旧、新指纹和缓存文件路径；核验并确认后仅替换该主机的旧记录，拒绝或 Esc 保留原记录；同一密钥在 SSH 重协商时不会重复弹窗（#360 / #361）。Windows 默认缓存为 `%APPDATA%\finallyshell\known_hosts`。<br>
+  After a server reinstall or key rotation, compare saved and new fingerprints and verify the new key before replacing that host's cached key. Reject or Esc preserves the saved key; the dialog shows the cache path. Trusted keys are reused during SSH rekeying (#360 / #361).
 
-- **侧栏选中样式 · Sidebar selection** · [PR #341](https://github.com/TooonyChen/finallyshell/pull/341)<br>
-  会话和连接列表失去焦点后，仍保留选中底色。<br>
-  Selected session and connection rows stay highlighted when the lists lose focus.
 
 - **手动更新 · Manual updates**<br>
   自用源码及发布包均关闭自动更新，下载入口统一指向本仓库 Releases。<br>
   Automatic updates are disabled in personal source builds and release packages; downloads point to this fork’s Releases.
 
+## 已同步的上游更新 · Included upstream updates
+
+已合入上游 `30f3ebf`，包括快捷命令分组拖动排序（#352）、侧栏选中样式（#341）、终端光标样式（#349）、终端与 SFTP 目录同步（#350）、原生 SFTP 删除菜单（#344）及文件冲突时合并、替换或跳过（#354）。
+
+Includes upstream through `30f3ebf`: quick-command group ordering, sidebar selection colors, cursor styles, SFTP directory following, native delete menus and merge/replace/skip choices for file conflicts.
+
 ![SSH 主机密钥重新核验](docs/screenshots/host-key-changed-en.png)
 
 ## 下载与更新 · Downloads & updates
 
-**Windows x64 便携版：** 从 [本仓库 Releases](https://github.com/loooinfo/finallyshell/releases/latest) 下载 ZIP，完整解压，保留 `ghostty-vt.dll`，运行 `Finallyshell.exe`。
+**Windows x64 自用预览版 `0.6.2-custom.20261222.1`：** 从 [本次预览版](https://github.com/loooinfo/finallyshell/releases/tag/v0.6.2-custom.20261222.1) 下载 ZIP，完整解压，保留 `ghostty-vt.dll`，运行 `Finallyshell.exe`。
 
-**Windows x64 portable build:** Download the ZIP from [this fork’s Releases](https://github.com/loooinfo/finallyshell/releases/latest), extract it completely, keep `ghostty-vt.dll` beside `Finallyshell.exe` and run the executable.
+**Windows x64 personal preview `0.6.2-custom.20261222.1`:** Download the ZIP from [this preview](https://github.com/loooinfo/finallyshell/releases/tag/v0.6.2-custom.20261222.1), extract it completely, keep `ghostty-vt.dll` beside `Finallyshell.exe` and run the executable.
 
 本分支基础版本始终为 **上游最新已发布版本（包含预览版）的基础号 + `0.0.1`**。同一基础版本的自用修订使用 `-custom.YYYYMMDD.N` 后缀，不重复递增基础号。
 
