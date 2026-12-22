@@ -51,19 +51,24 @@
 
 ## 🔧 修订内容
 
+- **SSH 主机密钥重新核验** · [议题 #373](https://github.com/TooonyChen/finallyshell/issues/373)<br>
+  服务器重装或密钥变更后，弹窗显示旧、新指纹和缓存文件路径；核验并确认后仅替换该主机的旧记录，拒绝或 Esc 保留原记录。Windows 默认缓存为 `%APPDATA%\finallyshell\known_hosts`。
+
 - **侧栏选中样式** · [PR #341](https://github.com/TooonyChen/finallyshell/pull/341)<br>
   会话和连接列表失去焦点后，仍保留选中底色。
 
 - **手动更新**<br>
   自用源码及发布包均关闭自动更新，下载入口统一指向本仓库 Releases。
 
+![SSH 主机密钥重新核验](docs/screenshots/host-key-changed-zh-Hans.png)
+
 ## 下载与更新
 
 **Windows x64 便携版：** 从 [本仓库 Releases](https://github.com/loooinfo/finallyshell/releases/latest) 下载 ZIP，完整解压，保留 `ghostty-vt.dll`，运行 `Finallyshell.exe`。
 
-本分支的发布版本取 **上游最新正式版** 与 **本分支上一发布版** 中的较高版本，再递增 **`0.0.1`**。
+本分支基础版本始终为 **上游最新已发布版本（包含预览版）的基础号 + `0.0.1`**。同一基础版本的自用修订使用 `-custom.YYYYMMDD.N` 后缀，不重复递增基础号。
 
-> **版本示例 / Example:** 上游 / upstream `0.6.0` → 复刻 / fork `0.6.1` → `0.6.2`
+> **版本示例 / Example:** 上游 / upstream `0.6.1-preview.7` → 自用 / fork `0.6.2-custom.20261222.1`
 
 本分支关闭自动更新，后续版本请从本仓库 Releases 手动下载。
 

@@ -1,22 +1,25 @@
 package main
 
-import "fmt"
+import (
+	"fmt"
+	"strconv"
+	"strings"
+)
 
-// CustomVersion keeps a personal release above both upstream's stable
-// release and the previous personal release, without reusing a version.
-func CustomVersion(upstream, previous string) (Version, error) {
-	v, err := ParseVersion(upstream)
+// CustomVersion is one patch above upstream's release line, including
+// previews. Personal revisions change their suffix, never this base.
+func CustomVersion(upstream string) (Version, error) {
+	base := strings.TrimPrefix(upstream, "v")
+	if before, revision, ok := strings.Cut(base, "-preview."); ok {
+		n, err := strconv.Atoi(revision)
+		if err != nil || n < 1 || strconv.Itoa(n) != revision {
+			return Version{}, fmt.Errorf("invalid upstream preview: %q", upstream)
+		}
+		base = before
+	}
+	v, err := ParseVersion(base)
 	if err != nil {
 		return Version{}, fmt.Errorf("upstream: %w", err)
-	}
-	if previous != "" {
-		last, err := ParseVersion(previous)
-		if err != nil {
-			return Version{}, fmt.Errorf("previous personal release: %w", err)
-		}
-		if last.Compare(v) > 0 {
-			v = last
-		}
 	}
 	return v.Next(Patch), nil
 }

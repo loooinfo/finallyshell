@@ -63,6 +63,10 @@ The default `custom` branch contains additional features and fixes; `main` track
 
 ## 🔧 修订内容 · Revised
 
+- **SSH 主机密钥重新核验 · Re-verify SSH host keys** · [议题 #373](https://github.com/TooonyChen/finallyshell/issues/373)<br>
+  服务器重装或密钥变更后，弹窗显示旧、新指纹和缓存文件路径；核验并确认后仅替换该主机的旧记录，拒绝或 Esc 保留原记录。Windows 默认缓存为 `%APPDATA%\finallyshell\known_hosts`。<br>
+  After a server reinstall or key rotation, compare saved and new fingerprints and verify the new key before replacing that host's cached key. Reject or Esc preserves the saved key; the dialog shows the cache path.
+
 - **侧栏选中样式 · Sidebar selection** · [PR #341](https://github.com/TooonyChen/finallyshell/pull/341)<br>
   会话和连接列表失去焦点后，仍保留选中底色。<br>
   Selected session and connection rows stay highlighted when the lists lose focus.
@@ -71,17 +75,19 @@ The default `custom` branch contains additional features and fixes; `main` track
   自用源码及发布包均关闭自动更新，下载入口统一指向本仓库 Releases。<br>
   Automatic updates are disabled in personal source builds and release packages; downloads point to this fork’s Releases.
 
+![SSH 主机密钥重新核验](docs/screenshots/host-key-changed-en.png)
+
 ## 下载与更新 · Downloads & updates
 
 **Windows x64 便携版：** 从 [本仓库 Releases](https://github.com/loooinfo/finallyshell/releases/latest) 下载 ZIP，完整解压，保留 `ghostty-vt.dll`，运行 `Finallyshell.exe`。
 
 **Windows x64 portable build:** Download the ZIP from [this fork’s Releases](https://github.com/loooinfo/finallyshell/releases/latest), extract it completely, keep `ghostty-vt.dll` beside `Finallyshell.exe` and run the executable.
 
-本分支的发布版本取 **上游最新正式版** 与 **本分支上一发布版** 中的较高版本，再递增 **`0.0.1`**。
+本分支基础版本始终为 **上游最新已发布版本（包含预览版）的基础号 + `0.0.1`**。同一基础版本的自用修订使用 `-custom.YYYYMMDD.N` 后缀，不重复递增基础号。
 
-Release versions are set to the higher of **the latest upstream stable release** and **the previous release of this fork**, plus **`0.0.1`**.
+The base version is always **the latest published upstream version (including previews), without its suffix, plus `0.0.1`**. Personal revisions use `-custom.YYYYMMDD.N` and keep that base version.
 
-> **版本示例 / Example:** 上游 / upstream `0.6.0` → 复刻 / fork `0.6.1` → `0.6.2`
+> **版本示例 / Example:** 上游 / upstream `0.6.1-preview.7` → 自用 / fork `0.6.2-custom.20261222.1`
 
 本分支关闭自动更新，后续版本请从本仓库 Releases 手动下载。
 

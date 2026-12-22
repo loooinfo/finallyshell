@@ -40,6 +40,7 @@ info = {
     "source_commit": source,
     "source_branch": "custom",
     "upstream_release": os.environ["UPSTREAM_RELEASE"],
+    "upstream_version_base": os.environ["UPSTREAM_VERSION_BASE"],
     "upstream_commit": os.environ["UPSTREAM_COMMIT"],
     "target": "windows/amd64",
     "built_at_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),

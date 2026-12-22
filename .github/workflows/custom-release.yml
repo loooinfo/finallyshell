@@ -18,6 +18,7 @@ jobs:
     outputs:
       version: ${{ steps.next.outputs.version }}
       upstream_release: ${{ steps.next.outputs.upstream_release }}
+      upstream_version_base: ${{ steps.next.outputs.upstream_version_base }}
       upstream_commit: ${{ steps.next.outputs.upstream_commit }}
     steps:
       - uses: actions/checkout@v7
@@ -30,19 +31,29 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          version=$(go run ./tools/release version)
-          [ -n "$version" ] || exit 0
+          version=$(jq -r .version mygo.json)
           upstream=$(gh api repos/TooonyChen/finallyshell/releases/latest --jq .tag_name)
-          previous=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
-          expected=$(go run ./tools/release custom-version "$upstream" "$previous")
-          if [ "$version" != "$expected" ]; then
-            echo "::error::Add bilingual CHANGELOG.md notes for $expected (max of $upstream and $previous, patch + 1); got $version"
+          # Published releases, including previews; use the highest base
+          # version rather than the date GitHub last edited a release.
+          upstream_base=$(gh api repos/TooonyChen/finallyshell/releases --paginate --jq \
+            '.[] | select(.draft == false) | .tag_name | select(test("^v[0-9]+\\.[0-9]+\\.[0-9]+(-preview\\.[1-9][0-9]*)?$"))' | sort -V | tail -n 1)
+          expected=$(go run ./tools/release custom-version "$upstream_base")
+          if [ "${version%%-*}" != "$expected" ] || \
+             [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-custom\.[0-9]{8}\.[1-9][0-9]*$ ]]; then
+            echo "::error::Expected $expected-custom.YYYYMMDD.N (upstream $upstream_base, base patch + 1); got $version"
+            exit 1
+          fi
+          # Notes are grouped under the unchanged base version.
+          go run ./tools/release notes "$expected" > /dev/null
+          if git show-ref --verify --quiet "refs/tags/v$version"; then
+            echo "::error::v$version already exists; increase the custom suffix"
             exit 1
           fi
           git fetch --no-tags https://github.com/TooonyChen/finallyshell.git main
           upstream_commit=$(git merge-base HEAD FETCH_HEAD)
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "upstream_release=$upstream" >> "$GITHUB_OUTPUT"
+          echo "upstream_version_base=$upstream_base" >> "$GITHUB_OUTPUT"
           echo "upstream_commit=$upstream_commit" >> "$GITHUB_OUTPUT"
 
   gate:
@@ -59,6 +70,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       VERSION: ${{ needs.version.outputs.version }}
       UPSTREAM_RELEASE: ${{ needs.version.outputs.upstream_release }}
+      UPSTREAM_VERSION_BASE: ${{ needs.version.outputs.upstream_version_base }}
       UPSTREAM_COMMIT: ${{ needs.version.outputs.upstream_commit }}
       SOURCE_COMMIT: ${{ github.sha }}
       VALIDATION_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
@@ -79,7 +91,7 @@ jobs:
         run: python3 .github/scripts/package-custom.py
       - name: Release notes
         run: |
-          go run ./tools/release notes "$VERSION" > notes.md
+          go run ./tools/release notes "${VERSION%%-*}" > notes.md
           cat >> notes.md <<'NOTES'
 
           **下载 / Download:** 完整解压 Windows x64 ZIP，保留 DLL，运行 Finallyshell.exe。Extract the complete Windows x64 ZIP, keep the DLL beside Finallyshell.exe, and run it.
@@ -87,6 +99,7 @@ jobs:
           **更新 / Updates:** 自用版关闭自动更新；后续版本从本仓库手动下载。Automatic updates are disabled; download future personal releases here manually.
           NOTES
           printf '\nSource / 源码: `%s` · Upstream stable / 上游正式版: `%s` · Upstream base / 上游基准: `%s`\n' "$SOURCE_COMMIT" "$UPSTREAM_RELEASE" "$UPSTREAM_COMMIT" >> notes.md
+          printf '\nVersion basis / 版本依据: `%s` + `0.0.1`; personal revisions change only the custom suffix. 自用修订仅更改 custom 后缀。\n' "$UPSTREAM_VERSION_BASE" >> notes.md
       - name: Publish
         run: |
           gh release create "v$VERSION" upload/* --target "$SOURCE_COMMIT" \

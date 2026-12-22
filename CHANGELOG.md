@@ -6,6 +6,9 @@ Personal fork release notes, newest first, in English and Simplified Chinese. Ol
 
 ### English
 
+- **[Revised · 0.6.2-custom.20261222.1]** Re-verify changed SSH host keys after a server reinstall: show saved/new SHA-256 fingerprints and the cache path; require fingerprint verification before replacing only that host's cached key. Reject or Escape preserves the original. Includes jump hosts, shared aliases and hashed entries, concurrent-decision checks and Windows file-lock regression coverage.
+- **[Revised · 0.6.2-custom.20261222.1]** Keep the personal base at upstream's latest published version (including previews), without its suffix, plus `0.0.1`; distinguish personal revisions with `-custom.YYYYMMDD.N`. This revision keeps `0.6.2` and disables automatic updates.
+
 - **[Added]** Grid pages for all open sessions, initial ordering by machine name and permanent cell-number markers. Explicit command scopes target the current session, the visible page or grid sessions on all pages.
 - **[Added]** Drag quick-command groups before or after another group; order is saved on drop, survives restarts and participates in encrypted sync through GitHub Gist, WebDAV or S3-compatible storage. Esc cancels and list edges scroll automatically.
 - **[Revised]** Keep selected session and connection rows highlighted after focus moves elsewhere; keep grid controls usable in narrow cells and with larger fonts.
@@ -15,6 +18,9 @@ Personal fork release notes, newest first, in English and Simplified Chinese. Ol
 - Retains encrypted quick-command sync, Windows administrator terminals and independent 2/4/6/8-cell session grids from 0.6.1. Upstream base remains `4f21243` after stable 0.6.0.
 
 ### 简体中文
+
+- **[修订 · 0.6.2-custom.20261222.1]** 服务器重装后支持重新核验 SSH 主机密钥，显示旧、新 SHA-256 指纹及缓存路径；核验并确认后仅替换该主机旧记录，拒绝或 Esc 保留原记录。覆盖跳板机、共享别名、哈希记录、并发确认及 Windows 文件占用回归。
+- **[修订 · 0.6.2-custom.20261222.1]** 自用基础版本固定为上游最新已发布版本（含预览版）去掉后缀后加 `0.0.1`，自用修订使用 `-custom.YYYYMMDD.N` 后缀区分。本次保留 `0.6.2`，继续关闭自动更新。
 
 - **[新增]** 全部已打开会话的分屏分页、首次按机器名排序和常驻格号角标。命令发送范围明确区分当前会话、当前页可见会话及全部页分屏会话。
 - **[新增]** 快捷命令分组拖动前后排序，松手保存、重启保留，顺序参与快捷命令同步，支持 GitHub Gist、WebDAV 和 S3 兼容存储；支持 Esc 取消及长列表边缘自动滚动。
