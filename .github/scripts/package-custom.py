@@ -37,6 +37,7 @@ files.update({name: Path(name).read_bytes() for name in (
 hashes = {name: hashlib.sha256(data).hexdigest() for name, data in files.items()}
 info = {
     "version": version,
+    "release_kind": "preview" if os.environ.get("PRERELEASE") == "true" else "release",
     "source_commit": source,
     "source_branch": "custom",
     "upstream_release": os.environ["UPSTREAM_RELEASE"],

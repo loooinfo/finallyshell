@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/loooinfo/finallyshell/releases/latest">下载 / Downloads</a> ·
+  <a href="https://github.com/loooinfo/finallyshell/releases/tag/v0.6.2-custom.20261222.1">预览版下载 / Preview downloads</a> ·
   <a href="CHANGELOG.md">更新记录 / Changelog</a> ·
   <a href="https://github.com/TooonyChen/finallyshell">上游 / Upstream</a>
 </p>

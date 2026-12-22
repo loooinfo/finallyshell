@@ -3,6 +3,11 @@ name: custom release
 # Run once per completed update round, after adding bilingual changelog notes.
 on:
   workflow_dispatch:
+    inputs:
+      prerelease:
+        description: Publish as a personal preview
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -74,6 +79,7 @@ jobs:
       UPSTREAM_COMMIT: ${{ needs.version.outputs.upstream_commit }}
       SOURCE_COMMIT: ${{ github.sha }}
       VALIDATION_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      PRERELEASE: ${{ inputs.prerelease }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
@@ -102,5 +108,11 @@ jobs:
           printf '\nVersion basis / 版本依据: `%s` + `0.0.1`; personal revisions change only the custom suffix. 自用修订仅更改 custom 后缀。\n' "$UPSTREAM_VERSION_BASE" >> notes.md
       - name: Publish
         run: |
+          release_flags=(--prerelease)
+          title="$VERSION 自用预览版 / Personal preview"
+          if [ "$PRERELEASE" != true ]; then
+            release_flags=(--latest)
+            title="$VERSION 自用版 / Personal fork"
+          fi
           gh release create "v$VERSION" upload/* --target "$SOURCE_COMMIT" \
-            --title "$VERSION 自用版 / Personal fork" --notes-file notes.md --latest
+            --title "$title" --notes-file notes.md "${release_flags[@]}"

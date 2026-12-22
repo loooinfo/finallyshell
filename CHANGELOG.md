@@ -6,6 +6,9 @@ Personal fork release notes, newest first, in English and Simplified Chinese. Ol
 
 ### English
 
+- **[Preview · 0.6.2-custom.20261222.1]** Merge upstream through `30f3ebf`, retaining encrypted quick-command sync, Windows administrator terminals, session grids and host-key re-verification. Includes cursor styles, SFTP directory following, native delete menus and merge/replace/skip file-conflict handling. Quick-command group ordering and sidebar selection colors are now included upstream.
+- **[Preview · 0.6.2-custom.20261222.1]** Reconcile PR #361 for issue #360 with host-key refresh: preserve rekey trust without duplicate prompts or entries; include the original concurrent-confirmation and 8 MiB SFTP rekey tests. This build is published as a personal preview.
+
 - **[Revised · 0.6.2-custom.20261222.1]** Re-verify changed SSH host keys after a server reinstall: show saved/new SHA-256 fingerprints and the cache path; require fingerprint verification before replacing only that host's cached key. Reject or Escape preserves the original. Includes jump hosts, shared aliases and hashed entries, concurrent-decision checks and Windows file-lock regression coverage.
 - **[Revised · 0.6.2-custom.20261222.1]** Keep the personal base at upstream's latest published version (including previews), without its suffix, plus `0.0.1`; distinguish personal revisions with `-custom.YYYYMMDD.N`. This revision keeps `0.6.2` and disables automatic updates.
 
@@ -18,6 +21,9 @@ Personal fork release notes, newest first, in English and Simplified Chinese. Ol
 - Retains encrypted quick-command sync, Windows administrator terminals and independent 2/4/6/8-cell session grids from 0.6.1. Upstream base remains `4f21243` after stable 0.6.0.
 
 ### 简体中文
+
+- **[预览 · 0.6.2-custom.20261222.1]** 合入上游 `30f3ebf`，保留加密快捷命令同步、Windows 管理员终端、会话分屏及主机密钥重新核验；同步终端光标样式、SFTP 目录跟随、原生删除菜单及文件冲突时合并、替换或跳过。分组拖动排序和侧栏选中样式已由上游包含。
+- **[预览 · 0.6.2-custom.20261222.1]** 协调 #360 对应 PR #361 与主机密钥刷新修复，重协商复用已信任密钥，避免重复弹窗和重复记录；保留原 PR 的并发确认及 8 MiB SFTP 重协商测试。本次构建发布为自用预览版。
 
 - **[修订 · 0.6.2-custom.20261222.1]** 服务器重装后支持重新核验 SSH 主机密钥，显示旧、新 SHA-256 指纹及缓存路径；核验并确认后仅替换该主机旧记录，拒绝或 Esc 保留原记录。覆盖跳板机、共享别名、哈希记录、并发确认及 Windows 文件占用回归。
 - **[修订 · 0.6.2-custom.20261222.1]** 自用基础版本固定为上游最新已发布版本（含预览版）去掉后缀后加 `0.0.1`，自用修订使用 `-custom.YYYYMMDD.N` 后缀区分。本次保留 `0.6.2`，继续关闭自动更新。
