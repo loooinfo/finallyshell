@@ -6,6 +6,9 @@ Personal fork release notes, newest first, in English and Simplified Chinese. Ol
 
 ### English
 
+- **[Audit revision · 0.6.2-custom.20261222.2]** Fix four reproduced regressions: external known_hosts edits causing a panic or overwriting a newer key decision; hashed hostnames becoming plaintext after key replacement; verification/actions scrolling offscreen with many old fingerprints; and Names only appearing changed after settings-save failure. Add snapshot checks, hashed replacements, a bounded fingerprint list and display rollback with an error notice.
+- **[Audit revision · 0.6.2-custom.20261222.2]** Require the latest upstream main to be an ancestor of the release source, explicitly keep previews out of Latest, and verify published source/kind. Rewrite both READMEs with an upstream/fork comparison table and current screenshots of independent session grids, paging, command scopes and names-only commands. Source base remains upstream `30f3ebf`; personal base stays `0.6.2`.
+
 - **[Preview · 0.6.2-custom.20261222.1]** Add an optional **Names only** toggle to the Commands toolbar. Off by default, it hides inline previews and line counts while keeping full-command tooltips, search and sending. The display preference is saved locally and applies across panel windows. Follows up closed issue #258 and PR #259 without replacing upstream defaults.
 
 - **[Preview · 0.6.2-custom.20261222.1]** Merge upstream through `30f3ebf`, retaining encrypted quick-command sync, Windows administrator terminals, session grids and host-key re-verification. Includes cursor styles, SFTP directory following, native delete menus and merge/replace/skip file-conflict handling. Quick-command group ordering and sidebar selection colors are now included upstream.
@@ -23,6 +26,9 @@ Personal fork release notes, newest first, in English and Simplified Chinese. Ol
 - Retains encrypted quick-command sync, Windows administrator terminals and independent 2/4/6/8-cell session grids from 0.6.1. Upstream base remains `4f21243` after stable 0.6.0.
 
 ### 简体中文
+
+- **[审计修订 · 0.6.2-custom.20261222.2]** 修复四项已复现回归：known_hosts 被外部修改时越界或覆盖新密钥决定、替换哈希记录后变成明文主机名、旧指纹过多时核验和操作按钮超出窗口、仅显示名称的设置保存失败后仍显示切换成功。增加快照校验、保留哈希主机名、限制指纹列表滚动高度，保存失败恢复显示并提示错误。
+- **[审计修订 · 0.6.2-custom.20261222.2]** 发布前要求源码已包含最新上游 main，预览版显式排除 Latest，并核验发布类型和源码提交。中英文 README 新增上游与复刻对照表，以及独立会话分屏、分页、命令发送范围和仅显示名称的实际截图。上游基准保持 `30f3ebf`，自用基础号保持 `0.6.2`。
 
 - **[预览 · 0.6.2-custom.20261222.1]** 命令工具栏新增可选“仅显示名称”，默认关闭；隐藏正文预览与行数，保留完整悬停提示、正文搜索和发送。显示偏好仅保存在本机，对各面板窗口生效；跟进已关闭的 #258 / #259，保留上游默认显示方式。
 

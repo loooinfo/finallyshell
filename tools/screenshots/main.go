@@ -49,6 +49,8 @@ var langs = []struct{ test, out string }{{"en", "en"}, {"zh-Hans", "zh-CN"}}
 // with %s takes the language as the test spells it.
 var shots = []shot{
 	{from: "session-grid-4-%s", to: "session-grid", title: locales.AppTitle},
+	{from: "session-grid-pages-2-%s", to: "session-grid-pages", title: locales.AppTitle},
+	{from: "session-grid-command-scopes-%s", to: "session-grid-command-scopes", title: locales.AppTitle},
 	{from: "session-grid-8-focus-%s", to: "session-grid-focus", title: locales.AppTitle},
 	{from: "readme-main-%s", to: "main", title: locales.AppTitle},
 	{from: "readme-quick-connect-%s", to: "quick-connect", title: locales.AppTitle},

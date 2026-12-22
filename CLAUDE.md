@@ -25,8 +25,10 @@ features and fixes; `main` tracks upstream. Before each personal release:
 - Keep public copy objective and bilingual. Identify the repository and
   maintainer; avoid conversation terms such as "we", "our", "this round"
   or instructions addressed to the user and assistant.
-- Use `max(latest upstream stable, previous fork release) + 0.0.1` and
-  keep automatic updates disabled. See docs/en/development.md, Releasing.
+- Use the highest published upstream base version (including previews)
+  plus `0.0.1`. Keep that base for personal revisions and increase only
+  the `-custom.YYYYMMDD.N` suffix. Keep automatic updates disabled.
+  See docs/en/development.md, Releasing.
 
 ## Repository rules
 

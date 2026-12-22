@@ -55,7 +55,11 @@ jobs:
             exit 1
           fi
           git fetch --no-tags https://github.com/TooonyChen/finallyshell.git main
-          upstream_commit=$(git merge-base HEAD FETCH_HEAD)
+          if ! git merge-base --is-ancestor FETCH_HEAD HEAD; then
+            echo "::error::Merge the latest upstream main before publishing a personal release"
+            exit 1
+          fi
+          upstream_commit=$(git rev-parse FETCH_HEAD)
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "upstream_release=$upstream" >> "$GITHUB_OUTPUT"
           echo "upstream_version_base=$upstream_base" >> "$GITHUB_OUTPUT"
@@ -108,7 +112,7 @@ jobs:
           printf '\nVersion basis / 版本依据: `%s` + `0.0.1`; personal revisions change only the custom suffix. 自用修订仅更改 custom 后缀。\n' "$UPSTREAM_VERSION_BASE" >> notes.md
       - name: Publish
         run: |
-          release_flags=(--prerelease)
+          release_flags=(--prerelease --latest=false)
           title="$VERSION 自用预览版 / Personal preview"
           if [ "$PRERELEASE" != true ]; then
             release_flags=(--latest)
@@ -116,3 +120,9 @@ jobs:
           fi
           gh release create "v$VERSION" upload/* --target "$SOURCE_COMMIT" \
             --title "$title" --notes-file notes.md "${release_flags[@]}"
+          published_preview=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/v$VERSION" --jq .prerelease)
+          published_source=$(gh api "repos/$GITHUB_REPOSITORY/commits/v$VERSION" --jq .sha)
+          if [ "$published_preview" != "$PRERELEASE" ] || [ "$published_source" != "$SOURCE_COMMIT" ]; then
+            echo "::error::Published release kind or source differs from the requested build"
+            exit 1
+          fi

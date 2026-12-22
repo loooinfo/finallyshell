@@ -1,87 +1,76 @@
+<p align="center"><img src="resources/icon.png" width="72" height="72" alt="Finallyshell icon"></p>
+<h1 align="center">Finallyshell · Personal fork</h1>
 <p align="center">
-  <img src="resources/icon.png" width="72" height="72" alt="Finallyshell icon">
-</p>
-
-<h1 align="center">Finallyshell</h1>
-
-<p align="center"><b>自用复刻分支</b></p>
-
-<p align="center">
-  基于 <a href="https://github.com/TooonyChen/finallyshell">TooonyChen/finallyshell</a> 的个人自用 SSH 客户端分支。<br>
-</p>
-
-<p align="center">
-  <a href="https://github.com/loooinfo/finallyshell/releases/latest"><img src="https://img.shields.io/github/v/release/loooinfo/finallyshell?label=release&amp;color=2563eb" alt="Latest personal release"></a>
-  <a href="https://github.com/loooinfo/finallyshell/tree/custom"><img src="https://img.shields.io/badge/branch-custom-16a34a" alt="Default branch: custom"></a>
+  <a href="https://github.com/loooinfo/finallyshell/releases/tag/v0.6.2-custom.20261222.2"><img src="https://img.shields.io/badge/preview-0.6.2--custom.20261222.2-2563eb" alt="0.6.2-custom.20261222.2 preview"></a>
+  <a href="https://github.com/loooinfo/finallyshell/tree/custom"><img src="https://img.shields.io/badge/branch-custom-16a34a" alt="custom branch"></a>
+  <img src="https://img.shields.io/badge/Windows-x64-64748b" alt="Windows x64">
   <img src="https://img.shields.io/badge/updates-manual-64748b" alt="Manual updates">
 </p>
 
-<p align="center">
-  <a href="https://github.com/loooinfo/finallyshell/releases/tag/v0.6.2-custom.20261222.1">预览版下载 / Preview downloads</a> ·
-  <a href="CHANGELOG.md">更新记录 / Changelog</a> ·
-  <a href="https://github.com/TooonyChen/finallyshell">上游 / Upstream</a>
-</p>
+<p align="center"><a href="README.md">English</a> · <b>简体中文</b><br>
+<a href="https://github.com/loooinfo/finallyshell/releases/tag/v0.6.2-custom.20261222.2">下载自用预览版</a> · <a href="CHANGELOG.md">更新记录</a> · <a href="docs/zh-CN/features.md">功能文档</a></p>
 
----
+本仓库是 [TooonyChen/finallyshell](https://github.com/TooonyChen/finallyshell) 的个人自用 SSH 客户端复刻，由 [loooinfo](https://github.com/loooinfo) 维护。默认 `custom` 分支增加独立会话分屏、加密快捷命令同步、Windows 管理员终端及经过审计的修复；`main` 跟踪上游。
 
-## 关于本仓库
+## 上游与自用版对照
 
-本仓库是 [TooonyChen/finallyshell](https://github.com/TooonyChen/finallyshell) 的 **个人自用复刻**，由 [loooinfo](https://github.com/loooinfo) 维护。
+**核对日期：2026-12-22**；对比上游 main [`30f3ebf`](https://github.com/TooonyChen/finallyshell/commit/30f3ebf6bfa0360f00aa3d30e922036182a941c5)。上游最新正式版是 **0.6.0**，最新已发布预览版是 **0.6.1-preview.7**。本复刻已包含该 main 提交，并保留以下增量。
 
-默认分支 `custom` 包含自用功能与修复；`main` 跟踪上游。
+| 能力 | 上游 main `30f3ebf` | 自用 `custom` 分支 |
+|---|---|---|
+| 终端分屏 | 同一个 SSH 会话内打开多个 shell | 保留原有分屏；增加**不同服务器及本地独立会话的 2 / 4 / 6 / 8 格网格** |
+| 分屏导航与命令范围 | 无独立会话网格 | 全部已打开会话分页、机器名排序、常驻格号、旋转、拖放交换、放大及专注模式；发送范围可选当前会话、当前页可见会话、全部页分屏会话（[PR #324](https://github.com/TooonyChen/finallyshell/pull/324)） |
+| 快捷命令显示 | 名称优先，同时显示正文预览与行数 | 可选**仅显示名称**，默认关闭；保留完整提示、正文搜索及发送，保存失败恢复原设置（[PR #378](https://github.com/TooonyChen/finallyshell/pull/378)） |
+| 快捷命令云同步 | 同步连接与设置，命令仅保存在本机 | 增加命令、分组及顺序的加密同步，支持 GitHub Gist、WebDAV 和 S3 兼容存储；同步失败及恢复时保留本地命令 |
+| Windows 本地管理员终端 | 普通本地终端 | 增加 UAC 提权、重连、单会话分屏及跨窗口移动 |
+| SSH 主机密钥变更 | 拒绝不匹配的密钥，无应用内替换流程 | 显示旧、新指纹及缓存路径，核验后仅替换对应主机记录；保留哈希主机名，拒绝检测到的外部文件修改（[PR #377](https://github.com/TooonyChen/finallyshell/pull/377)） |
+| 更新与构建信息 | 上游自动更新渠道 | 本复刻手动下载；便携 ZIP 附 SHA-256 和 `BUILD_INFO.json`，发布前要求已包含最新上游 main |
 
-> **对比基准 / Comparison base:** 上游提交 [`30f3ebf`](https://github.com/TooonyChen/finallyshell/commit/30f3ebf6bfa0360f00aa3d30e922036182a941c5)，位于正式版 `0.6.0` 之后。
+## 多会话分屏：直观看区别
 
-> **差异核对 / Reviewed:** 2026-12-22。以下仅列出该上游基准尚未包含的新增与修订。
+上游已经支持把一个 SSH 会话分成多个 shell。本复刻额外把**不同连接**放到同一个窗口：每格保留自己的终端和连接，当前格决定侧栏监控与文件面板对应的服务器。
 
-## ✨ 新增功能
+| 上游：主窗口 | 自用版：四个独立会话 |
+|---|---|
+| ![上游主窗口](docs/screenshots/upstream-main-30f3ebf-zh-CN.png) | ![四个独立会话分屏](docs/screenshots/session-grid-zh-CN.png) |
 
-- **快捷命令仅显示名称** · [议题 #258](https://github.com/TooonyChen/finallyshell/issues/258)<br>
-  在“命令”工具栏勾选“仅显示名称”，隐藏正文预览与行数；默认关闭，悬停显示完整命令，搜索和发送保持完整正文。选项保存在本机并应用到各面板窗口。
+上游图片原样取自该提交的文档。复刻图片由当前代码的 UI 测试配演示终端数据生成，展示实际控件与布局。
 
-- **快捷命令同步**<br>
-  支持所有同步方式（GitHub Gist、WebDAV、S3 兼容存储），加密同步快捷命令及分组顺序；同步失败或本地文件恢复时保留命令。
+**会话多于格子时自动分页：** 翻页不重新连接。下图为八个会话、四格布局的第 2 页，并显示常驻格号角标。
 
-- **管理员终端**<br>
-  Windows 本地终端支持 UAC 提权、重连、单会话分屏和跨窗口移动，并修正后台配色与提权入口提示。
-
-- **多会话分屏** · [PR #324](https://github.com/TooonyChen/finallyshell/pull/324)<br>
-  2 / 4 / 6 / 8 格布局，支持旋转、拖放交换、放大和专注模式，保留各会话连接。<br>
-  包含按机器名排序、全部已打开会话分页和常驻格号角标；命令可发送给当前会话、当前页可见会话或全部页分屏会话。适配窄格子和较大字体，避免控件遮挡。
-
-
-## 🔧 修订内容
-
-- **SSH 主机密钥重新核验** · [议题 #373](https://github.com/TooonyChen/finallyshell/issues/373)<br>
-  服务器重装或密钥变更后，弹窗显示旧、新指纹和缓存文件路径；核验并确认后仅替换该主机的旧记录，拒绝或 Esc 保留原记录；同一密钥在 SSH 重协商时不会重复弹窗（#360 / #361）。Windows 默认缓存为 `%APPDATA%\finallyshell\known_hosts`。
-
-
-- **手动更新**<br>
-  自用源码及发布包均关闭自动更新，下载入口统一指向本仓库 Releases。
-
-## 已同步的上游更新
-
-已合入上游 `30f3ebf`，包括快捷命令分组拖动排序（#352）、侧栏选中样式（#341）、终端光标样式（#349）、终端与 SFTP 目录同步（#350）、原生 SFTP 删除菜单（#344）及文件冲突时合并、替换或跳过（#354）。
-
-![SSH 主机密钥重新核验](docs/screenshots/host-key-changed-zh-Hans.png)
-
-## 下载与更新
-
-**Windows x64 自用预览版 `0.6.2-custom.20261222.1`：** 从 [本次预览版](https://github.com/loooinfo/finallyshell/releases/tag/v0.6.2-custom.20261222.1) 下载 ZIP，完整解压，保留 `ghostty-vt.dll`，运行 `Finallyshell.exe`。
-
-本分支基础版本始终为 **上游最新已发布版本（包含预览版）的基础号 + `0.0.1`**。同一基础版本的自用修订使用 `-custom.YYYYMMDD.N` 后缀，不重复递增基础号。
-
-> **版本示例 / Example:** 上游 / upstream `0.6.1-preview.7` → 自用 / fork `0.6.2-custom.20261222.1`
-
-本分支关闭自动更新，后续版本请从本仓库 Releases 手动下载。
+![多会话分屏分页](docs/screenshots/session-grid-pages-zh-CN.png)
 
 <details>
-<summary><b>版本说明与校验 / Release notes & checksums</b></summary>
+<summary>查看八格专注模式与明确的命令发送范围</summary>
 
-各版本的变更说明见 [更新记录](CHANGELOG.md) 与 [Releases](https://github.com/loooinfo/finallyshell/releases)。下载包附 SHA-256 校验文件，包内的 `BUILD_INFO.json` 记录源码提交和上游基准。
+![八格专注模式](docs/screenshots/session-grid-focus-zh-CN.png)
+
+![当前会话、当前页或全部页](docs/screenshots/session-grid-command-scopes-zh-CN.png)
 
 </details>
 
----
+## 仅显示名称与主机密钥重新核验
 
-原项目与作者信息：[上游仓库](https://github.com/TooonyChen/finallyshell) · [许可证 / License](LICENSE)。
+在命令工具栏勾选**仅显示名称**，隐藏正文预览和行数。完整命令仍用于悬停提示、搜索、编辑与发送。此功能跟进已关闭的 #258 / #259，同时保留上游默认显示方式。选项保存在本机，对独立面板窗口生效；保存失败会恢复原显示并提示错误。
+
+![快捷命令仅显示名称](docs/screenshots/quick-command-names-only-zh-CN.png)
+
+服务器重装或密钥变更后，先对比旧、新指纹并核验新密钥，再确认替换。拒绝或 Esc 保留缓存；Windows 默认路径为 `%APPDATA%\finallyshell\known_hosts`。刷新保留哈希主机名，在替换前检查同一份文件快照，旧指纹列表限制滚动高度，确保按钮可见。已协调 #360 / #361 的重协商修复，已信任密钥不会重复弹窗。
+
+![SSH 主机密钥重新核验](docs/screenshots/host-key-changed-zh-Hans.png)
+
+## 已同步的上游更新
+
+已包含最新上游 main：快捷命令分组拖动排序（#352）、侧栏选中样式（#341）、终端光标样式（#349）、终端与 SFTP 目录跟随（#350）、原生 SFTP 删除菜单（#344）及文件冲突时合并、替换或跳过（#354）。这些能力来自上游；自用快捷命令同步的剩余增量包括同步分组顺序。
+
+## 下载与更新
+
+**Windows x64 自用预览版 `0.6.2-custom.20261222.2`：** [下载 ZIP](https://github.com/loooinfo/finallyshell/releases/download/v0.6.2-custom.20261222.2/finallyshell-0.6.2-custom.20261222.2-windows-amd64.zip) · [发行说明与校验文件](https://github.com/loooinfo/finallyshell/releases/tag/v0.6.2-custom.20261222.2)。
+
+完整解压 ZIP，保留 `Finallyshell.exe` 旁的 `ghostty-vt.dll`，运行 EXE。自用版关闭自动更新，后续版本从本仓库手动下载。
+
+基础号固定为上游最新已发布基础版本（含预览版）加 **0.0.1**：`0.6.1-preview.7` → **0.6.2**。自用修订仅递增 `-custom.YYYYMMDD.N` 后缀。本预览版不替换仓库的正式 Latest 版本。
+
+包内含两份 README、更新记录、许可证及 `BUILD_INFO.json`，记录源码、上游提交和文件校验值。审计修复见 [CHANGELOG.md](CHANGELOG.md)，发布流程见[开发文档](docs/zh-CN/development.md#发布)。
+
+原项目与作者信息：[上游仓库](https://github.com/TooonyChen/finallyshell) · [LICENSE](LICENSE)。
