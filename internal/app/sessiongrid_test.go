@@ -721,7 +721,14 @@ func TestSessionGridIndependentSSHAndFiles(t *testing.T) {
 	if srv.Logins() != 2 || first.term() == second.term() {
 		t.Fatal("grid members must be independent SSH sessions")
 	}
-	first.pane().shell.dir, second.pane().shell.dir = home+"/a", home+"/b"
+	// Report real shell directories and wait for both asynchronous SFTP
+	// listings before checking that switching cells preserves them.
+	reportDir(first, home+"/a")
+	reportDir(second, home+"/b")
+	p.until(t, "both independent directories", func() bool {
+		return first.files.cwd == home+"/a" && !first.files.loading &&
+			second.files.cwd == home+"/b" && !second.files.loading
+	})
 	setGridSubsetForTest(a, 1, 2)
 	tt.Frame()
 	typeInBar(t, tt, "second-ssh")
@@ -734,7 +741,7 @@ func TestSessionGridIndependentSSHAndFiles(t *testing.T) {
 	typeInBar(t, tt, "first-ssh")
 	untilInput(t, p, srv, "first-ssh\r", "second-ssh\r")
 	if second.files.cwd != home+"/b" {
-		t.Fatal("another session's file navigation state was overwritten")
+		t.Fatalf("another session's directory changed: got %q, want %q", second.files.cwd, home+"/b")
 	}
 }
 
