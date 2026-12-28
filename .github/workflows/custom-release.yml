@@ -75,7 +75,7 @@ jobs:
             os: ubuntu-latest
             package: package-custom.py
           - platform: darwin/arm64
-            os: macos-15
+            os: macos-26
             package: package-custom-macos.py
     runs-on: ${{ matrix.os }}
     env:
