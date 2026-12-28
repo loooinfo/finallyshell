@@ -6,6 +6,8 @@ Personal fork release notes, newest first, in English and Simplified Chinese. Ol
 
 ### English
 
+- **[Added · 0.6.2-custom.20261228.1]** Publish a macOS Apple Silicon (arm64) DMG alongside the Windows x64 personal ZIP. Validate the app and terminal library architecture, bundle version, ad hoc signature, mounted DMG contents and app startup; attach SHA-256 and build provenance. Automatic updates remain disabled.
+
 - **[Repository revision]** Make Chinese the default `README.md`, with English in `README.en.md` and a compatibility link from `README.zh-CN.md`. Publish each personal release as a regular GitHub release and explicitly mark it Latest; verify the Latest tag after publishing.
 
 - **[Audit revision · 0.6.2-custom.20261222.2]** Fix four reproduced regressions: external known_hosts edits causing a panic or overwriting a newer key decision; hashed hostnames becoming plaintext after key replacement; verification/actions scrolling offscreen with many old fingerprints; and Names only appearing changed after settings-save failure. Add snapshot checks, hashed replacements, a bounded fingerprint list and display rollback with an error notice.
@@ -28,6 +30,8 @@ Personal fork release notes, newest first, in English and Simplified Chinese. Ol
 - Retains encrypted quick-command sync, Windows administrator terminals and independent 2/4/6/8-cell session grids from 0.6.1. Upstream base remains `4f21243` after stable 0.6.0.
 
 ### 简体中文
+
+- **[新增 · 0.6.2-custom.20261228.1]** 自用发行版在 Windows x64 ZIP 之外新增 macOS Apple Silicon（arm64）DMG。校验应用与终端原生库架构、应用版本、ad hoc 签名、挂载后的 DMG 内容及应用启动，附 SHA-256 和构建信息；继续关闭自动更新。
 
 - **[仓库修订]** 默认 `README.md` 改为中文，英文保存在 `README.en.md`，原 `README.zh-CN.md` 保留跳转入口。每次发布普通 GitHub 自用发行版并显式设为 Latest，发布后核验最新标签。
 

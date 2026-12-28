@@ -1,20 +1,21 @@
 <p align="center"><img src="resources/icon.png" width="72" height="72" alt="Finallyshell icon"></p>
 <h1 align="center">Finallyshell · 自用复刻</h1>
 <p align="center">
-  <a href="https://github.com/loooinfo/finallyshell/releases/tag/v0.6.2-custom.20261222.2"><img src="https://img.shields.io/github/v/release/loooinfo/finallyshell?label=Latest&amp;color=2563eb" alt="Latest personal release"></a>
+  <a href="https://github.com/loooinfo/finallyshell/releases/tag/v0.6.2-custom.20261228.1"><img src="https://img.shields.io/github/v/release/loooinfo/finallyshell?label=Latest&amp;color=2563eb" alt="Latest personal release"></a>
   <a href="https://github.com/loooinfo/finallyshell/tree/custom"><img src="https://img.shields.io/badge/branch-custom-16a34a" alt="custom branch"></a>
   <img src="https://img.shields.io/badge/Windows-x64-64748b" alt="Windows x64">
+  <img src="https://img.shields.io/badge/macOS-arm64-64748b" alt="macOS arm64">
   <img src="https://img.shields.io/badge/updates-manual-64748b" alt="Manual updates">
 </p>
 
 <p align="center"><a href="README.en.md">English</a> · <b>简体中文</b><br>
-<a href="https://github.com/loooinfo/finallyshell/releases/tag/v0.6.2-custom.20261222.2">下载自用版</a> · <a href="CHANGELOG.md">更新记录</a> · <a href="docs/zh-CN/features.md">功能文档</a></p>
+<a href="https://github.com/loooinfo/finallyshell/releases/tag/v0.6.2-custom.20261228.1">下载自用版</a> · <a href="CHANGELOG.md">更新记录</a> · <a href="docs/zh-CN/features.md">功能文档</a></p>
 
 本仓库是 [TooonyChen/finallyshell](https://github.com/TooonyChen/finallyshell) 的个人自用 SSH 客户端复刻，由 [loooinfo](https://github.com/loooinfo) 维护。默认 `custom` 分支增加独立会话分屏、加密快捷命令同步、Windows 管理员终端及经过审计的修复；`main` 跟踪上游。
 
 ## 上游与自用版对照
 
-**核对日期：2026-12-22**；对比上游 main [`30f3ebf`](https://github.com/TooonyChen/finallyshell/commit/30f3ebf6bfa0360f00aa3d30e922036182a941c5)。上游最新正式版是 **0.6.0**，最新已发布预览版是 **0.6.1-preview.7**。本复刻已包含该 main 提交，并保留以下增量。
+**核对日期：2026-12-28**；对比上游 main [`30f3ebf`](https://github.com/TooonyChen/finallyshell/commit/30f3ebf6bfa0360f00aa3d30e922036182a941c5)。上游最新正式版是 **0.6.0**，最新已发布预览版是 **0.6.1-preview.7**。本复刻已包含该 main 提交，并保留以下增量。
 
 | 能力 | 上游 main `30f3ebf` | 自用 `custom` 分支 |
 |---|---|---|
@@ -24,7 +25,7 @@
 | 快捷命令云同步 | 同步连接与设置，命令仅保存在本机 | 增加命令、分组及顺序的加密同步，支持 GitHub Gist、WebDAV 和 S3 兼容存储；同步失败及恢复时保留本地命令 |
 | Windows 本地管理员终端 | 普通本地终端 | 增加 UAC 提权、重连、单会话分屏及跨窗口移动 |
 | SSH 主机密钥变更 | 拒绝不匹配的密钥，无应用内替换流程 | 显示旧、新指纹及缓存路径，核验后仅替换对应主机记录；保留哈希主机名，拒绝检测到的外部文件修改（[PR #377](https://github.com/TooonyChen/finallyshell/pull/377)） |
-| 更新与构建信息 | 上游自动更新渠道 | 本复刻手动下载；便携 ZIP 附 SHA-256 和 `BUILD_INFO.json`，发布前要求已包含最新上游 main |
+| 更新与构建信息 | 上游自动更新渠道 | 本复刻手动下载；Windows ZIP 和 Mac DMG 附 SHA-256 及构建信息，发布前要求已包含最新上游 main |
 
 ## 多会话分屏：直观看区别
 
@@ -65,12 +66,16 @@
 
 ## 下载与更新
 
-**Windows x64 自用版 `0.6.2-custom.20261222.2`：** [下载 ZIP](https://github.com/loooinfo/finallyshell/releases/download/v0.6.2-custom.20261222.2/finallyshell-0.6.2-custom.20261222.2-windows-amd64.zip) · [发行说明与校验文件](https://github.com/loooinfo/finallyshell/releases/tag/v0.6.2-custom.20261222.2)。
+**Windows x64 自用版 `0.6.2-custom.20261228.1`：** [下载 ZIP](https://github.com/loooinfo/finallyshell/releases/download/v0.6.2-custom.20261228.1/finallyshell-0.6.2-custom.20261228.1-windows-amd64.zip) · [发行说明与校验文件](https://github.com/loooinfo/finallyshell/releases/tag/v0.6.2-custom.20261228.1)。
 
 完整解压 ZIP，保留 `Finallyshell.exe` 旁的 `ghostty-vt.dll`，运行 EXE。自用版关闭自动更新，后续版本从本仓库手动下载。
 
+**macOS Apple Silicon（arm64）自用版 `0.6.2-custom.20261228.1`：** [下载 DMG](https://github.com/loooinfo/finallyshell/releases/download/v0.6.2-custom.20261228.1/finallyshell-0.6.2-custom.20261228.1-arm64.dmg)。打开 DMG，将 `Finallyshell.app` 拖入 Applications，再启动应用。
+
+Mac 版采用 ad hoc 签名，未经过 Apple 公证。首次启动被拦截时，在“系统设置 → 隐私与安全性”中选择“仍要打开”。
+
 基础号固定为上游最新已发布基础版本（含预览版）加 **0.0.1**：`0.6.1-preview.7` → **0.6.2**。自用修订仅递增 `-custom.YYYYMMDD.N` 后缀。每次发布的最后一个自用版都会设为 GitHub **Latest**，可从[最新发行版](https://github.com/loooinfo/finallyshell/releases/latest)下载。
 
-包内含两份 README、更新记录、许可证及 `BUILD_INFO.json`，记录源码、上游提交和文件校验值。审计修复见 [CHANGELOG.md](CHANGELOG.md)，发布流程见[开发文档](docs/zh-CN/development.md#发布)。
+两个平台均包含两份 README、更新记录及许可证。Windows ZIP 内的 `BUILD_INFO.json` 和 Mac DMG 旁的 `.build-info.json` 附件记录源码、上游提交和文件校验值。审计修复见 [CHANGELOG.md](CHANGELOG.md)，发布流程见[开发文档](docs/zh-CN/development.md#发布)。
 
 原项目与作者信息：[上游仓库](https://github.com/TooonyChen/finallyshell) · [LICENSE](LICENSE)。

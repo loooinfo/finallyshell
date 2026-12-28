@@ -1,20 +1,21 @@
 <p align="center"><img src="resources/icon.png" width="72" height="72" alt="Finallyshell icon"></p>
 <h1 align="center">Finallyshell · Personal fork</h1>
 <p align="center">
-  <a href="https://github.com/loooinfo/finallyshell/releases/tag/v0.6.2-custom.20261222.2"><img src="https://img.shields.io/github/v/release/loooinfo/finallyshell?label=Latest&amp;color=2563eb" alt="Latest personal release"></a>
+  <a href="https://github.com/loooinfo/finallyshell/releases/tag/v0.6.2-custom.20261228.1"><img src="https://img.shields.io/github/v/release/loooinfo/finallyshell?label=Latest&amp;color=2563eb" alt="Latest personal release"></a>
   <a href="https://github.com/loooinfo/finallyshell/tree/custom"><img src="https://img.shields.io/badge/branch-custom-16a34a" alt="custom branch"></a>
   <img src="https://img.shields.io/badge/Windows-x64-64748b" alt="Windows x64">
+  <img src="https://img.shields.io/badge/macOS-arm64-64748b" alt="macOS arm64">
   <img src="https://img.shields.io/badge/updates-manual-64748b" alt="Manual updates">
 </p>
 
 <p align="center"><b>English</b> · <a href="README.md">简体中文</a><br>
-<a href="https://github.com/loooinfo/finallyshell/releases/tag/v0.6.2-custom.20261222.2">Download the latest personal release</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="docs/en/features.md">Feature documentation</a></p>
+<a href="https://github.com/loooinfo/finallyshell/releases/tag/v0.6.2-custom.20261228.1">Download the latest personal release</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="docs/en/features.md">Feature documentation</a></p>
 
 A personal SSH client fork of [TooonyChen/finallyshell](https://github.com/TooonyChen/finallyshell), maintained by [loooinfo](https://github.com/loooinfo). The default `custom` branch adds independent session grids, encrypted quick-command sync, Windows administrator terminals and audited fixes. `main` tracks upstream.
 
 ## Upstream and fork compared
 
-Reviewed on **2026-12-22** against upstream main [`30f3ebf`](https://github.com/TooonyChen/finallyshell/commit/30f3ebf6bfa0360f00aa3d30e922036182a941c5). Upstream's latest stable is **0.6.0**; its latest published preview is **0.6.1-preview.7**. This fork includes that main commit and the additions below.
+Reviewed on **2026-12-28** against upstream main [`30f3ebf`](https://github.com/TooonyChen/finallyshell/commit/30f3ebf6bfa0360f00aa3d30e922036182a941c5). Upstream's latest stable is **0.6.0**; its latest published preview is **0.6.1-preview.7**. This fork includes that main commit and the additions below.
 
 | Capability | Upstream main `30f3ebf` | Personal `custom` branch |
 |---|---|---|
@@ -24,7 +25,7 @@ Reviewed on **2026-12-22** against upstream main [`30f3ebf`](https://github.com/
 | Quick-command cloud sync | Syncs connections and settings; commands remain local | Adds encrypted command/group/order sync through GitHub Gist, WebDAV and S3-compatible storage; preserves local commands through failed sync/recovery |
 | Windows local administrator terminals | Ordinary local terminals | Adds UAC elevation, reconnect, per-session splits and window moves |
 | Changed SSH host keys | Rejects the mismatch; no in-app replacement flow | Shows saved/new fingerprints and cache path; requires verification before replacing only that host's keys; keeps hashed hostnames and rejects detected external file edits ([PR #377](https://github.com/TooonyChen/finallyshell/pull/377)) |
-| Updates and release provenance | Upstream update channel | Manual downloads from this fork; portable ZIP includes SHA-256 and `BUILD_INFO.json`; release requires the latest upstream main to be included |
+| Updates and release provenance | Upstream update channel | Manual downloads from this fork; Windows ZIP and Mac DMG include SHA-256 and build provenance; release requires the latest upstream main to be included |
 
 ## See the session-grid difference
 
@@ -65,12 +66,16 @@ The latest upstream main is included: quick-command group drag ordering (#352), 
 
 ## Download and update
 
-**Windows x64 personal release `0.6.2-custom.20261222.2`:** [Download the ZIP](https://github.com/loooinfo/finallyshell/releases/download/v0.6.2-custom.20261222.2/finallyshell-0.6.2-custom.20261222.2-windows-amd64.zip) · [Release notes and checksum](https://github.com/loooinfo/finallyshell/releases/tag/v0.6.2-custom.20261222.2).
+**Windows x64 personal release `0.6.2-custom.20261228.1`:** [Download the ZIP](https://github.com/loooinfo/finallyshell/releases/download/v0.6.2-custom.20261228.1/finallyshell-0.6.2-custom.20261228.1-windows-amd64.zip) · [Release notes and checksum](https://github.com/loooinfo/finallyshell/releases/tag/v0.6.2-custom.20261228.1).
 
 Extract the complete ZIP, keep `ghostty-vt.dll` beside `Finallyshell.exe`, and run the executable. Automatic updates are disabled; download future personal releases here manually.
 
+**macOS Apple Silicon (arm64) personal release `0.6.2-custom.20261228.1`:** [Download the DMG](https://github.com/loooinfo/finallyshell/releases/download/v0.6.2-custom.20261228.1/finallyshell-0.6.2-custom.20261228.1-arm64.dmg). Open the DMG, drag `Finallyshell.app` into Applications, then launch it.
+
+The Mac app is ad hoc signed and not notarized by Apple. If blocked on first launch, choose Open Anyway in System Settings → Privacy & Security.
+
 The base is the highest published upstream base version (including previews) plus **0.0.1**: `0.6.1-preview.7` → **0.6.2**. Personal revisions increase only `-custom.YYYYMMDD.N`. Each newly published personal release is explicitly marked as GitHub **Latest**; download it from the [latest release](https://github.com/loooinfo/finallyshell/releases/latest).
 
-The ZIP contains both READMEs, the changelog, licenses and `BUILD_INFO.json` with source/upstream commits and file hashes. See [CHANGELOG.md](CHANGELOG.md) for the audit fixes and [development documentation](docs/en/development.md#releasing) for the release process.
+Both platforms contain the READMEs, changelog and licenses. The Windows ZIP includes `BUILD_INFO.json`; the Mac DMG has a separate `.build-info.json` release asset. Both record source/upstream commits and file hashes. See [CHANGELOG.md](CHANGELOG.md) for the audit fixes and [development documentation](docs/en/development.md#releasing) for the release process.
 
 Original project and attribution: [upstream repository](https://github.com/TooonyChen/finallyshell) · [LICENSE](LICENSE).

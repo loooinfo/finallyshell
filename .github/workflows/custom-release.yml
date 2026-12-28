@@ -65,11 +65,19 @@ jobs:
     if: needs.version.outputs.version != ''
     uses: ./.github/workflows/ci.yml
 
-  publish:
+  build:
     needs: [version, gate]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows/amd64
+            os: ubuntu-latest
+            package: package-custom.py
+          - platform: darwin/arm64
+            os: macos-15
+            package: package-custom-macos.py
+    runs-on: ${{ matrix.os }}
     env:
       GH_TOKEN: ${{ github.token }}
       VERSION: ${{ needs.version.outputs.version }}
@@ -79,6 +87,7 @@ jobs:
       SOURCE_COMMIT: ${{ github.sha }}
       VALIDATION_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
       PRERELEASE: "false"
+      PLATFORM: ${{ matrix.platform }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
@@ -90,16 +99,60 @@ jobs:
           mv mygo.json.tmp mygo.json
           cp LICENSE resources/LICENSE.txt
           go run ./tools/release licenses > resources/THIRD_PARTY_LICENSES.txt
-      - name: Build Windows x64 portable app
-        run: .github/scripts/build-with-retries.sh go tool mygo build -platform windows/amd64 -version "$VERSION" -skip-installer -o dist
+          cp README.md README.en.md CHANGELOG.md resources/
+      - name: Build personal app
+        # macOS creates an ad hoc signed app and DMG; Windows skips NSIS.
+        run: .github/scripts/build-with-retries.sh go tool mygo build -platform "$PLATFORM" -version "$VERSION" -skip-installer -o dist
       - name: Validate and package
-        run: python3 .github/scripts/package-custom.py
+        run: python3 ".github/scripts/${{ matrix.package }}"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ format('custom-build-{0}', strategy.job-index) }}
+          path: upload/
+          if-no-files-found: error
+
+  publish:
+    needs: [version, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.version.outputs.version }}
+      UPSTREAM_RELEASE: ${{ needs.version.outputs.upstream_release }}
+      UPSTREAM_VERSION_BASE: ${{ needs.version.outputs.upstream_version_base }}
+      UPSTREAM_COMMIT: ${{ needs.version.outputs.upstream_commit }}
+      SOURCE_COMMIT: ${{ github.sha }}
+      PRERELEASE: "false"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: custom-build-*
+          path: upload
+          merge-multiple: true
+      - name: Verify both platform packages
+        run: |
+          windows="finallyshell-$VERSION-windows-amd64.zip"
+          mac="finallyshell-$VERSION-arm64.dmg"
+          for file in "$windows" "$mac" "$mac.build-info.json"; do
+            test -s "upload/$file"
+            test -s "upload/$file.sha256"
+          done
+          (cd upload && sha256sum -c *.sha256)
       - name: Release notes
         run: |
           go run ./tools/release notes "${VERSION%%-*}" > notes.md
           cat >> notes.md <<'NOTES'
 
           **下载 / Download:** 完整解压 Windows x64 ZIP，保留 DLL，运行 Finallyshell.exe。Extract the complete Windows x64 ZIP, keep the DLL beside Finallyshell.exe, and run it.
+
+          **macOS Apple Silicon（arm64）:** 打开 arm64 DMG，将 Finallyshell.app 拖入 Applications。Open the arm64 DMG and drag Finallyshell.app into Applications.
+
+          Mac 自用版采用 ad hoc 签名，未经过 Apple 公证。首次被拦截时，在“系统设置 → 隐私与安全性”中选择“仍要打开”。The Mac personal build is ad hoc signed and not notarized by Apple. If blocked on first launch, choose Open Anyway in System Settings → Privacy & Security.
 
           **更新 / Updates:** 自用版关闭自动更新；后续版本从本仓库手动下载。Automatic updates are disabled; download future personal releases here manually.
           NOTES
