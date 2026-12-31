@@ -30,6 +30,7 @@ import (
 	"finallyshell/locales"
 
 	"github.com/egoist/mygo/i18n"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -57,6 +58,7 @@ var shots = []shot{
 	{from: "readme-connections-%s", to: "connections", title: locales.AppTitle, crop: image.Rect(0, 390, 640, 820)},
 	{from: "readme-sysinfo-%s", to: "system-info", title: locales.AppTitle, crop: image.Rect(0, 0, 720, 480)},
 	{from: "readme-transfers-%s", to: "transfers", title: locales.AppTitle, crop: image.Rect(560, 110, 1280, 590)},
+	{from: "quick-command-names-only-%s", to: "quick-command-names-only", title: locales.AppTitle, crop: image.Rect(240, 487, 1280, 820)},
 	{from: "readme-quick-commands-%s", to: "quick-commands", title: locales.AppTitle, crop: image.Rect(240, 487, 1280, 820)},
 	{from: "quick-group-order-drag-%s", to: "quick-command-group-order", title: locales.AppTitle, crop: image.Rect(240, 487, 1280, 820)},
 	{from: "manager-%s", to: "connection-manager", title: locales.ManagerTitle},
@@ -165,19 +167,19 @@ func withTitleBar(img image.Image, r image.Rectangle, title string) *image.NRGBA
 // titleBarImage draws a macOS title bar width DIPs wide: the close,
 // minimize and full screen buttons on the left, title in the middle.
 func titleBarImage(width int, title string) image.Image {
-	tt := ui.NewTester(func(c *ui.Context) {
-		ui.Box(c).Fill().Background(ui.Hex("#ebebeb")).Children(func() {
-			ui.Row(c).Absolute().Top(0).Left(12).Height(titleBar).Gap(8).AlignItems(ui.Center).Children(func() {
+	tt := ui.NewTester(func() {
+		ui.Box().Style(style.Width(style.Fill), style.Height(style.Fill), style.Background(style.Hex("#ebebeb"))).Children(func() {
+			ui.Row().Style(style.Position(style.Absolute), style.Top(0), style.Left(12), style.Height(titleBar), style.Gap(8), style.Align(style.Center)).Children(func() {
 				for _, k := range [][2]string{{"#ff5f57", "#e0443e"}, {"#febc2e", "#dea123"}, {"#28c840", "#1aab29"}} {
-					ui.Box(c).Size(12, 12).Radius(6).Background(ui.Hex(k[0])).Border(0.5, ui.Hex(k[1]))
+					ui.Box().Style(style.Width(12), style.Height(12), style.Radius(6), style.Background(style.Hex(k[0])), style.BorderWidth(0.5), style.BorderColor(style.Hex(k[1])))
 				}
 			})
-			ui.Row(c).Fill().PaddingX(80).Center().Children(func() {
-				ui.Text(c, title).FontSize(13).FontWeight(600).TextColor(ui.Hex("#4d4d4d")).SingleLine()
+			ui.Row().Style(style.Width(style.Fill), style.Height(style.Fill), style.Padding(0, 80, 0, 80), style.Align(style.Center), style.Justify(style.Center)).Children(func() {
+				ui.Text(title).Style(style.FontSize(13), style.FontWeight(600), style.TextColor(style.Hex("#4d4d4d")), style.SingleLine(true))
 			})
-			ui.Box(c).Absolute().Left(0).Top(titleBar - 1).Width(float32(width)).Height(1).Background(ui.Hex("#d6d6d6"))
+			ui.Box().Style(style.Position(style.Absolute), style.Left(0), style.Top(titleBar-1), style.Width(float32(width)), style.Height(1), style.Background(style.Hex("#d6d6d6")))
 		})
-	}, width, titleBar)
+	}, float32(width), titleBar)
 	tt.SetScale(scale)
 	tt.Frame()
 	return tt.Image()

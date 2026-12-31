@@ -12,6 +12,7 @@ import (
 	"finallyshell/locales"
 
 	"github.com/egoist/mygo/plugins/terminal"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -57,79 +58,48 @@ func (a *App) ordinaryLocalUnavailable() string {
 
 // localLaunchButton keeps the existing one-click ordinary launch. Only Windows
 // gets the adjacent arrow on the start page.
-func (a *App) localLaunchButton(c *ui.Context, tab *Session) bool {
+func (a *App) localLaunchButton(tab *Session) {
 	a.initLocalAdmin()
-	reason := a.ordinaryLocalUnavailable()
-	clicked := false
-	group := ui.Row(c.Key("local-launch")).Gap(0).AlignItems(ui.Stretch).Shrink(0)
-	group.Children(func() {
-		// The button and wrapper share the reason: a disabled button's own
-		// tooltip must not hide the explanation with the ordinary launch hint.
-		ui.Row(c.Key("ordinary")).Gap(0).Shrink(0).Tooltip(reason).Children(func() {
-			b := localButton(c)
-			b.Disabled(reason != "").Description(reason)
-			if reason != "" {
-				b.Tooltip(reason)
-			}
-			clicked = b.Clicked()
-		})
-		if !a.localAdmin.supported {
-			return
+	reason := a.live(a.ordinaryLocalUnavailable)
+	ui.Row().Style(style.Gap(0), style.Align(style.Stretch), style.NoShrink(true)).Children(func() {
+		b := localButton().Disabled(a.live(a.ordinaryLocalDisabled)).Description(reason).OnClick(a.on(func() { a.openLocal(tab) }))
+		b.Tooltip(reason)
+		if a.localAdmin.supported {
+			a.localPrivilegeMenu(tab, reason)
 		}
-		open := ui.Local(group, "privilege-menu", func() bool { return false })
-		a.localPrivilegeMenu(c, tab, open, reason)
 	})
-	return clicked
 }
-
-// A menu built with MyGo's existing parts lets each disabled item keep a
-// non-interactive hover wrapper, while Disabled still controls keys and clicks.
-func (a *App) localPrivilegeMenu(c *ui.Context, tab *Session, open *bool, reason string) {
-	t := c.Theme()
-	m := ui.MenuBase(c.Key("privilege-menu"), open)
-	arrow := m.Trigger.Size(20, 24).Center().Radius(5).Shrink(0).
-		Label(locales.LocalTerminalPrivileges()).Tooltip(locales.LocalTerminalPrivileges())
-	if arrow.Hovered() {
-		arrow.Background(t.Text.Alpha(0.07))
-	}
-	arrow.Children(func() { ui.Icon(c, icons.Get("chevron-down")).FontSize(15).TextColor(t.TextMuted) })
+func (a *App) localPrivilegeMenu(tab *Session, reason func() string) {
+	m := ui.MenuBase(ui.NewSignal(false))
+	m.Trigger.Label(locales.LocalTerminalPrivileges).Tooltip(locales.LocalTerminalPrivileges).Style(style.Width(20), style.Height(24), style.Padding(0), style.Radius(5), style.NoShrink(true))
+	m.Trigger.Children(func() {
+		ui.Icon(icons.Get("chevron-down")).Style(style.FontSize(15), style.TextColor(style.Palette.TextMuted))
+	})
 	m.Popup(func(panel ui.Element) {
-		panel.AttachTo(arrow, ui.AnchorTopEnd, ui.AnchorBottomEnd).
-			MinWidth(t.Space(45)).Padding(t.Space(1)).Radius(t.Radius+2).
-			Background(t.Background).Border(1, t.Border).
-			Shadow(0, 6, 20, 0, ui.RGBA(0, 0, 0, 0.18))
-		item := func(label, icon, explanation string, launch func()) {
-			ui.Column(c.Key(label)).Gap(0).Tooltip(explanation).Children(func() {
-				row := m.Item().Label(label).Description(explanation).Disabled(explanation != "").
-					AlignItems(ui.Center).Gap(t.Space(2)).Padding(t.Space(1.5), t.Space(2)).Radius(t.Radius).Shrink(0)
-				color := t.Text
-				if explanation != "" {
-					color = t.TextMuted
-				} else if row.Highlighted() {
-					row.Background(t.Accent)
-					color = t.AccentText
-				}
-				row.TextColor(color).Children(func() {
-					mark := ui.Box(c).Size(t.Space(4), t.Space(4)).Shrink(0)
-					if icon != "" {
-						mark.Center().Children(func() { ui.Icon(c, icons.Get(icon)).FontSize(t.Space(4)) })
-					}
-					ui.Text(c, label).SingleLine()
+		panel.Style(style.MinWidth(space(45)), style.Padding(space(1)), style.Radius(7), style.Background(style.Palette.Background), style.BorderWidth(1), style.BorderColor(style.Palette.Border), style.Shadow(style.BoxShadow{Y: 6, Blur: 20, Color: style.RGBA(0, 0, 0, 0.18)}))
+		item := func(label func() string, icon string, explanation func() string, launch func()) {
+			ui.Column().Tooltip(explanation).KeepFocus().Children(func() {
+				row := m.Item().Label(label).Description(explanation).Disabled(a.live(func() bool { return explanation() != "" })).Style(style.Align(style.Center), style.Gap(space(2)), style.Padding(space(1.5), space(2)), style.Radius(5), style.NoShrink(true))
+				row.OnClick(a.on(launch)).Children(func() {
+					ui.Row().Style(style.Gap(space(2)), style.Align(style.Center)).Children(func() {
+						ui.Icon(icons.Get(icon)).Style(style.FontSize(space(4)))
+						ui.Text(label).Style(style.SingleLine(true))
+					})
 				})
-				if row.Clicked() {
-					launch()
-				}
 			})
 		}
-		item(locales.LocalRegular(), "", reason, func() { a.openLocal(tab) })
-		adminReason := ""
-		if a.localAdmin.err != nil {
-			adminReason = locales.LocalPrivilegeCheckFailed()
-		} else if a.localAdmin.pending != nil {
-			adminReason = locales.LocalAdminWaiting()
-		}
-		item(locales.LocalOpenAdministrator(), "shield", adminReason, func() { a.openAdminLocal(tab) })
-	})
+		item(locales.LocalRegular, "terminal", reason, func() { a.openLocal(tab) })
+		why := a.live(func() string {
+			if a.localAdmin.err != nil {
+				return locales.LocalPrivilegeCheckFailed()
+			}
+			if a.localAdmin.pending != nil {
+				return locales.LocalAdminWaiting()
+			}
+			return ""
+		})
+		item(locales.LocalOpenAdministrator, "shield", why, func() { a.openAdminLocal(tab) })
+	}, ui.Placement{Align: style.End})
 }
 
 func (a *App) cancelAdminLaunch(s *Session, all bool) {
@@ -262,6 +232,8 @@ func (a *App) openAdminLocal(tab *Session) {
 
 func (a *App) adminTerminal(s *Session, p *pane, proc localterm.Process) (*terminal.Terminal, error) {
 	opts := a.terminalOptions(nil)
+	opts.OnKey = func(mods ui.Modifiers, key ui.Key) bool { return a.terminalKey(s, mods, key) }
+	a.paneOptions(p, &opts)
 	proc.Activate()
 	opts.Command = proc.CommandLine()
 	var term *terminal.Terminal
@@ -373,26 +345,33 @@ func (a *App) splitAdminLocal(s *Session, at, p *pane, dir splitDir) {
 	})
 }
 
-func adminBadge(c *ui.Context, active bool) {
-	fg, bg := theme.Warning, theme.Warning.Alpha(0.12)
-	if active {
-		fg, bg = theme.AccentText, theme.AccentText.Alpha(0.22)
+func adminBadge(active func() bool) {
+	fg := func() style.Color {
+		if active() {
+			return style.Palette.AccentText
+		}
+		return style.Palette.Warning
 	}
-	ui.Row(c).Gap(3).AlignItems(ui.Center).Padding(1, 5).Radius(5).Background(bg).Shrink(0).Label(locales.LocalAdministrator()).Children(func() {
-		ui.Icon(c, icons.Get("shield")).FontSize(12).TextColor(fg)
-		ui.Text(c, locales.LocalAdministrator()).FontSize(10.5).TextColor(fg).SingleLine()
+	bg := func() style.Color {
+		if active() {
+			return style.Palette.AccentText.Alpha(0.22)
+		}
+		return style.Palette.Warning.Alpha(0.12)
+	}
+	ui.Row().Style(style.Gap(3), style.Align(style.Center), style.Padding(1, 5), style.Radius(5), style.Background(bg), style.NoShrink(true)).Label(locales.LocalAdministrator()).Children(func() {
+		ui.Icon(icons.Get("shield")).Style(style.FontSize(12), style.TextColor(fg))
+		ui.Text(locales.LocalAdministrator()).Style(style.FontSize(10.5), style.TextColor(fg), style.SingleLine(true))
 	})
 }
-
-func (a *App) localAdminHeader(c *ui.Context, s *Session) {
+func (a *App) localAdminHeader(s *Session) {
 	if !s.localElevated {
 		return
 	}
-	ui.Row(c.Key("local-admin-header")).Gap(8).AlignItems(ui.Center).Padding(6, 10).Background(theme.Surface).Children(func() {
-		ui.Icon(c, icons.Get("square-terminal")).FontSize(14).TextColor(theme.TextMuted)
-		ui.Text(c, s.label()).SingleLine().MinWidth(0).Shrink(1).TextColor(theme.Text)
-		adminBadge(c, false)
-		ui.Spacer(c)
-		widgets.Muted(c, s.statusText()).FontSize(11)
+	ui.Row().Style(style.Gap(8), style.Align(style.Center), style.Padding(6, 10), style.Background(style.Palette.Surface)).Children(func() {
+		ui.Icon(icons.Get("square-terminal")).Style(style.FontSize(14), style.TextColor(style.Palette.TextMuted))
+		ui.Text(a.live(s.label)).Style(style.SingleLine(true), style.MinWidth(0), style.Shrink(1), style.TextColor(style.Palette.Text))
+		adminBadge(func() bool { return false })
+		ui.Spacer()
+		widgets.Muted(a.live(s.statusText)).Style(style.FontSize(11))
 	})
 }

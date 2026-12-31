@@ -97,7 +97,7 @@ func (a *App) connectAll(m *managerState, folder string) {
 func (a *App) connectHostsFrom(m *managerState, hosts []*config.Host) {
 	if m.win != WindowManager {
 		a.connectEach(a.selectedNewTab(), hosts)
-		a.redraw()
+		a.changed()
 		return
 	}
 	if !a.settings.KeepManagerOpen {
@@ -106,7 +106,7 @@ func (a *App) connectHostsFrom(m *managerState, hosts []*config.Host) {
 	w := a.connectTarget()
 	a.in(w, func() { a.connectEach(a.selectedNewTab(), hosts) })
 	a.plat.FocusWindow(w.kind)
-	a.redraw()
+	a.changed()
 }
 
 // connectEach opens a session to each of hosts in turn, as openSessionIn
@@ -114,7 +114,7 @@ func (a *App) connectHostsFrom(m *managerState, hosts []*config.Host) {
 // password to ask for waits for the prompt, so that the prompts come one
 // at a time; cancelling one skips its host and goes on with the next.
 func (a *App) connectEach(tab *Session, hosts []*config.Host) {
-	defer a.redraw()
+	defer a.changed()
 	for len(hosts) > 0 {
 		h := hosts[0]
 		if h.Deleted() || a.hosts.Host(h.ID) != h {

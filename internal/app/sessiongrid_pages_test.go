@@ -17,9 +17,11 @@ func TestSessionGridPagesSortedContextMenu(t *testing.T) {
 			a, p, tt := dragApp(t, true, "node-08", "node-03", "node-01", "node-07", "node-02", "node-06", "node-04", "node-05")
 			p.SetLocale(lang)
 			original := slices.Clone(a.sessions)
-			tt.Frame()
+			a.changed()
+			gridFrame(tt)
 			rowMenu(t, tt, "node-08", locales.GridTitle(), locales.GridFour())
-			tt.Frame()
+			a.changed()
+			gridFrame(tt)
 			if a.grid.pageCount() != 2 || a.grid.page != 0 || a.grid.peek {
 				t.Fatal("opening four cells did not enroll eight sessions on two pages")
 			}
@@ -31,28 +33,31 @@ func TestSessionGridPagesSortedContextMenu(t *testing.T) {
 			if a.current().label() != "node-01" || !slices.Equal(a.sessions, original) {
 				t.Fatal("opening the grid changed the list order or selected a hidden session")
 			}
-			if info, ok := tt.Access(locales.GridPreviousPage()); !ok || !info.Disabled {
+			if info, ok := accessNamed(tt, locales.GridPreviousPage()); !ok || !info.Disabled {
 				t.Fatal("previous page must be disabled on the first page")
 			}
 			if !tt.HasText(locales.GridInPageCell(2, 4)) {
 				t.Fatalf("hidden-page sessions have no location badge: %q", tt.Texts())
 			}
 			clickButton(t, tt, locales.GridNextPage())
-			tt.Frame()
+			a.changed()
+			gridFrame(tt)
 			if a.grid.page != 1 || a.current().label() != "node-05" || !tt.HasText(locales.GridPage(2, 2)) {
 				t.Fatal("next page did not select and show the second page")
 			}
-			if info, ok := tt.Access(locales.GridNextPage()); !ok || !info.Disabled {
+			if info, ok := accessNamed(tt, locales.GridNextPage()); !ok || !info.Disabled {
 				t.Fatal("next page must be disabled on the last page")
 			}
-			tt.ClickAt(rowCenter(t, tt, "node-02"))
-			tt.Frame()
+			tt.ClickAt(pt(rowCenter(t, tt, "node-02")))
+			a.changed()
+			gridFrame(tt)
 			if a.grid.page != 0 || a.grid.focus != 1 || a.grid.peek || a.current().label() != "node-02" {
 				t.Fatal("selecting a member on another page did not reveal its cell")
 			}
 			// A keyboard/list selection must also reveal a hidden member.
 			a.active = slices.Index(a.sessions, original[0])
-			tt.Frame()
+			a.changed()
+			gridFrame(tt)
 			if a.grid.page != 1 || a.grid.focus != 3 || a.grid.peek {
 				t.Fatal("keyboard selection did not switch to the member's page")
 			}
@@ -66,11 +71,12 @@ func TestSessionGridPagesSortedContextMenu(t *testing.T) {
 
 func TestSessionGridPagesChooserCrossPage(t *testing.T) {
 	a, p, _ := dragApp(t, true, "a", "b", "c", "d")
-	tt := ui.NewTester(func(c *ui.Context) { c.SetMenuPresentation(ui.PopoverMenus); a.View(c) }, 1280, 820)
+	tt := newTester(t, func() { ui.Current().SetMenuPresentation(ui.PopoverMenus); a.View() }, 1280, 820)
 	p.tt = tt
 	original := slices.Clone(a.sessions)
 	a.setGridLayout(1, 2)
-	tt.Frame()
+	a.changed()
+	gridFrame(tt)
 	revealGridHeader(t, tt, 1)
 	if err := tt.Click(locales.GridReplace() + " " + paneNumber(1)); err != nil {
 		t.Fatal(err)
@@ -80,7 +86,8 @@ func TestSessionGridPagesChooserCrossPage(t *testing.T) {
 	if err := tt.Click(label); err != nil {
 		t.Fatal("could not choose a member on another page:", err)
 	}
-	tt.Frame()
+	a.changed()
+	gridFrame(tt)
 	if a.grid.cells[0] != original[3] || a.grid.slots[3] != original[0] {
 		t.Fatal("choosing a hidden member did not swap it with the current cell")
 	}
@@ -142,9 +149,11 @@ func TestSessionGridPagesHiddenCloseDuringPeek(t *testing.T) {
 	a.setGridLayout(1, 2)
 	outside := demoSession(a, "outside", "10.0.1.1")
 	a.active = slices.Index(a.sessions, outside)
-	tt.Frame()
+	a.changed()
+	gridFrame(tt)
 	a.closeSession(hidden)
-	tt.Frame()
+	a.changed()
+	gridFrame(tt)
 	if !a.grid.peek || a.current() != outside || a.grid.pageCount() != 1 {
 		t.Fatal("closing the last hidden page stole the unrelated single-session view")
 	}
@@ -164,13 +173,14 @@ func TestSessionGridPagesInputAndBroadcast(t *testing.T) {
 				sessions, conns = append(sessions, s), append(conns, conn)
 			}
 			a.active = 0
-			tt := ui.NewTester(a.View, 1440, 900)
+			tt := newTester(t, a.View, 1440, 900)
 			p.tt = tt
 			tt.SetLocale(lang)
 			tt.SetScale(2)
 			tt.SetDark(true)
 			a.setGridLayout(2, 2)
-			tt.Frame()
+			a.changed()
+			gridFrame(tt)
 			chooseGridCommandTarget(t, tt, locales.GridCommandAll())
 			wantInput := func(what, text string, first, end int) {
 				t.Helper()
@@ -197,20 +207,24 @@ func TestSessionGridPagesInputAndBroadcast(t *testing.T) {
 			}
 			saveShot(t, tt, "session-grid-command-scopes-"+lang+".png")
 			tt.Key(0, ui.KeyEscape)
-			tt.Frame()
+			a.changed()
+			gridFrame(tt)
 			typeInBar(t, tt, "all-pages")
 			wantInput("all-pages broadcast", "all-pages\r", 0, 8)
 			a.zoomGridCell(0)
-			tt.Frame()
+			a.changed()
+			gridFrame(tt)
 			typeInBar(t, tt, "all-pages-zoom")
 			wantInput("all-pages while zoomed", "all-pages-zoom\r", 0, 8)
 			chooseGridCommandTarget(t, tt, locales.GridCommandAll())
 			typeInBar(t, tt, "page-zoom")
 			wantInput("visible page while zoomed", "page-zoom\r", 0, 1)
 			a.zoomGridCell(0)
-			tt.Frame()
+			a.changed()
+			gridFrame(tt)
 			clickButton(t, tt, locales.GridNextPage())
-			tt.Frame()
+			a.changed()
+			gridFrame(tt)
 			if a.current() != sessions[4] || a.connSession() != sessions[4] || a.grid.commandScope != gridSendPage {
 				t.Fatal("turning the page lost the active session, panel target or command scope")
 			}
@@ -221,9 +235,11 @@ func TestSessionGridPagesInputAndBroadcast(t *testing.T) {
 			wantInput("second-page broadcast", "second-page\r", 4, 8)
 			saveShot(t, tt, "session-grid-pages-2-"+lang+".png")
 			a.zoomGridCell(2)
-			tt.Frame()
+			a.changed()
+			gridFrame(tt)
 			clickButton(t, tt, locales.GridPreviousPage())
-			tt.Frame()
+			a.changed()
+			gridFrame(tt)
 			if a.grid.zoomed || a.grid.focus != 2 || a.current() != sessions[2] {
 				t.Fatal("turning the page from zoom did not restore the grid and matching cell")
 			}
@@ -255,16 +271,18 @@ func TestSessionGridAllPagesTargetsFollowMembership(t *testing.T) {
 	var otherSession *Session
 	var otherConn *keyConn
 	a.in(other, func() { otherSession, otherConn = addTerm(t, a, "other", "10.0.2.1", false) })
-	tt := ui.NewTester(a.View, 1440, 900)
+	tt := newTester(t, a.View, 1440, 900)
 	p.tt = tt
-	tt.Frame()
+	a.changed()
+	gridFrame(tt)
 	if a.grid.commandScope != gridSendCurrent {
 		t.Fatal("a new grid must default to current-session sending")
 	}
 	chooseGridCommandTarget(t, tt, locales.GridCommandAllPages())
 	a.sendTo.mode = targetAll
 	a.active = slices.Index(a.sessions, outside)
-	tt.Frame()
+	a.changed()
+	gridFrame(tt)
 	typeInBar(t, tt, "peek-only")
 	if !a.grid.peek || outsideConn.sent(t, outside.term()) != "peek-only\r" {
 		t.Fatal("single-session viewing did not keep its own command target")
@@ -277,7 +295,8 @@ func TestSessionGridAllPagesTargetsFollowMembership(t *testing.T) {
 	a.changeGridPage(1)
 	a.removeGridCell(0)
 	a.moveToWindow(sessions[3], other)
-	tt.Frame()
+	a.changed()
+	gridFrame(tt)
 	if !tt.HasText(locales.GridCommandAllPagesCount(2)) || a.grid.commandScope != gridSendAllPages {
 		t.Fatal("closing a page did not retain scope or update the target count")
 	}
@@ -302,8 +321,9 @@ func TestSessionGridAllPagesTargetsFollowMembership(t *testing.T) {
 	a.changeGridPage(0)
 	sessions[0].status, sessions[2].status = statusClosed, statusClosed
 	a.focusGridCell(0, false)
-	tt.Frame()
-	if info, found := tt.Access(locales.CmdBarLabel()); !found || info.Disabled {
+	a.changed()
+	gridFrame(tt)
+	if info, found := accessNamed(tt, locales.CmdBarLabel()); !found || info.Disabled {
 		t.Fatal("an all-pages broadcast cannot send to live members on a hidden page")
 	}
 	typeInBar(t, tt, "hidden-only")
@@ -317,13 +337,14 @@ func TestSessionGridAllPagesTargetsFollowMembership(t *testing.T) {
 		}
 	}
 	chooseGridCommandTarget(t, tt, locales.GridCommandAll())
-	if info, found := tt.Access(locales.CmdBarLabel()); !found || !info.Disabled {
+	if info, found := accessNamed(tt, locales.CmdBarLabel()); !found || !info.Disabled {
 		t.Fatal("visible-page sending must be disabled when only hidden pages are live")
 	}
 	chooseGridCommandTarget(t, tt, locales.GridCommandAllPages())
 	a.closeSession(sessions[1])
-	tt.Frame()
-	if info, found := tt.Access(locales.CmdBarLabel()); !found || !info.Disabled {
+	a.changed()
+	gridFrame(tt)
+	if info, found := accessNamed(tt, locales.CmdBarLabel()); !found || !info.Disabled {
 		t.Fatal("all-pages sending is enabled with no connected members")
 	}
 	if a.sendTo.mode != targetAll {
@@ -354,7 +375,8 @@ func TestSessionGridPagesSwapCloseAndWindowMove(t *testing.T) {
 	}
 	a.changeGridPage(1)
 	a.closeSession(original[3])
-	tt.Frame()
+	a.changed()
+	gridFrame(tt)
 	if a.grid.pageCount() != 1 || a.grid.page != 0 || a.current() == nil || a.grid.peek {
 		t.Fatal("closing the last member on the current page did not return to a surviving page")
 	}

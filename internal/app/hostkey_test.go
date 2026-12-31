@@ -28,7 +28,7 @@ func TestHostKeyChangedDialog(t *testing.T) {
 					Answer:      make(chan bool, 1),
 				}
 				s.hostKeyQ = q
-				tt := ui.NewTester(a.View, 1280, 820)
+				tt := newTester(t, a.View, 1280, 820)
 				p.tt = tt
 				for _, text := range []string{locales.HostKeyChangedTitle(), locales.HostKeyChangedBody(q.Host), q.Fingerprint, q.Previous[0], q.File} {
 					if !tt.HasText(text) {
@@ -79,7 +79,7 @@ func TestHostKeyFirstConnectionDialog(t *testing.T) {
 	s.status = statusConnecting
 	q := &sshx.HostKeyQuestion{Host: "server.example:22", Fingerprint: "SHA256:new", File: "/config/known_hosts", Answer: make(chan bool, 1)}
 	s.hostKeyQ = q
-	tt := ui.NewTester(a.View, 1280, 820)
+	tt := newTester(t, a.View, 1280, 820)
 	p.tt = tt
 	if !tt.HasText(locales.HostKeyTitle()) || !tt.HasText(q.File) || tt.HasText(locales.HostKeyVerified()) {
 		t.Fatalf("first connection dialog: %q", tt.Texts())
@@ -109,11 +109,12 @@ func TestHostKeyChangedDialogManyKeys(t *testing.T) {
 					q.Previous = append(q.Previous, fmt.Sprintf("SHA256:%043d", i))
 				}
 				s.hostKeyQ = q
-				tt := ui.NewTester(a.View, 900, 560)
+				tt := newTester(t, a.View, 900, 560)
 				p.tt = tt
+				a.changed()
 				tt.Frame()
 				for _, label := range []string{locales.HostKeyVerified(), locales.Reject(), locales.ReplaceHostKeyAndConnect()} {
-					el, ok := tt.Access(label)
+					el, ok := accessNamed(tt, label)
 					if !ok || el.Offscreen || el.Bounds.W <= 0 || el.Bounds.H <= 0 || el.Bounds.X < 0 || el.Bounds.X+el.Bounds.W > 900 || el.Bounds.Y < 0 || el.Bounds.Y+el.Bounds.H > 560 {
 						t.Errorf("dialog action outside window: %s %+v", label, el)
 					}

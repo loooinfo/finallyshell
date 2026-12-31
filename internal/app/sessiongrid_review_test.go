@@ -48,7 +48,8 @@ func TestPasswordRequestDoesNotReviveClosedNewTab(t *testing.T) {
 			} else if phase == "queued" {
 				a.pwText = "grid-password"
 				a.passwordEntered()
-				tt.Frame()
+				a.changed()
+				gridFrame(tt)
 			}
 			if a.pwOpen {
 				t.Error("closing the destination left or resumed its password prompt")
@@ -69,7 +70,8 @@ func TestGridFocusModeLeftShortcutFromConnections(t *testing.T) {
 	a.setLeftPage(leftConnections)
 	a.setGridLayout(1, 2)
 	a.grid.concentrated = true
-	tt.Frame()
+	a.changed()
+	gridFrame(tt)
 	press(tt, a, scLeftPanel)
 	if a.grid.concentrated || a.left.page != leftSessions {
 		t.Fatalf("shortcut left the panel hidden: concentrated=%v, page=%d", a.grid.concentrated, a.left.page)

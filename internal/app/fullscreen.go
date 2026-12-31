@@ -51,7 +51,7 @@ func (a *App) leftFullScreen() {
 	if f := &a.fullScreen; f.on && f.ownsWindow {
 		f.ownsWindow = false
 		a.setFullScreen(false)
-		a.redraw()
+		a.changed()
 	}
 }
 

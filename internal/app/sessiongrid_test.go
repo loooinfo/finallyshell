@@ -53,17 +53,17 @@ func setGridSubsetForTest(a *App, rows, cols int) {
 func revealGridHeader(t *testing.T, tt *ui.Tester, number int) {
 	t.Helper()
 	r := groupRect(t, tt, locales.GridCell(number))
-	tt.Move(r.X+r.W-8, r.Y+6)
-	tt.Frame()
+	tt.MoveTo(pt(r.X+r.W-8, r.Y+6))
+	gridFrame(tt)
 }
 
 func openGridSubmenu(t *testing.T, tt *ui.Tester, label string) {
 	t.Helper()
-	item, ok := tt.AccessByRole(ui.RoleMenuItem, label)
+	item, ok := accessNamed(tt, label)
 	if !ok {
 		t.Fatalf("no submenu %q; texts %q", label, tt.Texts())
 	}
-	tt.Move(center(item.Bounds))
+	tt.MoveTo(pt(center(item.Bounds)))
 	tt.Advance(400 * time.Millisecond)
 }
 
@@ -72,21 +72,22 @@ func chooseGridCommandTarget(t *testing.T, tt *ui.Tester, label string) {
 	if err := tt.Click(locales.GridCommandScope()); err != nil {
 		t.Fatal(err)
 	}
-	if err := tt.ChooseMenuItem(label); err != nil {
+	if err := chooseItem(tt, label); err != nil {
 		t.Fatal(err)
 	}
-	tt.Frame()
+	gridFrame(tt)
 }
 
 func TestSessionGridExistingMarksAndSidebarExit(t *testing.T) {
 	a, p, tt := dragApp(t, true, "web-1", "db-1", "outside")
 	native := tt
-	tt = ui.NewTester(func(c *ui.Context) { c.SetMenuPresentation(ui.PopoverMenus); a.View(c) }, 1280, 820)
+	tt = newTester(t, func() { ui.Current().SetMenuPresentation(ui.PopoverMenus); a.View() }, 1280, 820)
 	p.tt = tt
 	p.SetLocale("zh-Hans")
 	original := slices.Clone(a.sessions)
 	setGridSubsetForTest(a, 1, 2)
-	tt.Frame()
+	a.changed()
+	gridFrame(tt)
 	revealGridHeader(t, tt, 1)
 	if err := tt.Click(locales.GridReplace() + " " + paneNumber(1)); err != nil {
 		t.Fatal(err)
@@ -100,7 +101,7 @@ func TestSessionGridExistingMarksAndSidebarExit(t *testing.T) {
 		if !tt.HasText(label) {
 			t.Fatalf("missing membership mark %q; texts %q", label, tt.Texts())
 		}
-		if info, found := tt.Access(label); !found || info.Checked != (i == 0) {
+		if info, found := accessNamed(tt, label); !found || info.Checked != (i == 0) {
 			t.Fatalf("current destination's check does not match membership label %q", label)
 		}
 	}
@@ -108,14 +109,16 @@ func TestSessionGridExistingMarksAndSidebarExit(t *testing.T) {
 	if err := tt.Click(locales.GridCellBadge(2) + " · " + original[1].label() + " · " + original[1].target()); err != nil {
 		t.Fatal(err)
 	}
-	tt.Frame()
+	a.changed()
+	gridFrame(tt)
 	if a.grid.cells[0] != original[1] || a.grid.cells[1] != original[0] {
 		t.Fatal("marked session did not swap into the chosen cell")
 	}
 	// The empty-cell entry uses the same badges, and choosing a member
 	// transfers its view rather than duplicating the connection.
 	setGridSubsetForTest(a, 2, 2)
-	tt.Frame()
+	a.changed()
+	gridFrame(tt)
 	if err := tt.Click(locales.GridChoose() + " " + paneNumber(4)); err != nil {
 		t.Fatal(err)
 	}
@@ -129,18 +132,22 @@ func TestSessionGridExistingMarksAndSidebarExit(t *testing.T) {
 	if err := tt.Click(locales.GridCellBadge(1) + " · " + original[1].label() + " · " + original[1].target()); err != nil {
 		t.Fatal(err)
 	}
-	tt.Frame()
+	a.changed()
+	gridFrame(tt)
 	if a.grid.cells[3] != original[1] || a.grid.cells[0] != nil || len(a.sessions) != len(original) {
 		t.Fatal("choosing a grid member from an empty cell duplicated its view or connection")
 	}
 	a.grid.commandScope = gridSendPage
-	tt.RightClickAt(rowCenter(t, tt, "web-1"))
-	openGridSubmenu(t, tt, locales.GridTitle())
+	tt.RightClickAt(pt(rowCenter(t, tt, "web-1")))
+	if err := tt.Click(locales.GridTitle()); err != nil {
+		t.Fatal(err)
+	}
 	saveShot(t, tt, "session-grid-sidebar-exit-zh-Hans.png")
 	if err := tt.Click(locales.GridExit()); err != nil {
 		t.Fatal(err)
 	}
-	tt.Frame()
+	a.changed()
+	gridFrame(tt)
 	if a.grid.enabled() || a.grid.commandScope != gridSendCurrent || !slices.Equal(a.sessions, original) {
 		t.Fatal("closing the grid lost sessions or retained the broadcast target")
 	}
@@ -152,7 +159,8 @@ func TestSessionGridExistingMarksAndSidebarExit(t *testing.T) {
 	// The native Windows context-menu path must apply the deferred action too.
 	setGridSubsetForTest(a, 1, 2)
 	p.tt = native
-	native.Frame()
+	a.changed()
+	gridFrame(native)
 	rowMenu(t, native, "web-1", locales.GridTitle(), locales.GridExit())
 	if a.grid.enabled() || !slices.Equal(a.sessions, original) {
 		t.Fatal("native context menu did not close only the grid")
@@ -171,7 +179,8 @@ func TestSessionGridCommandBarStableAndBroadcast(t *testing.T) {
 	setGridSubsetForTest(a, 2, 2) // web-1, web-2, disconnected db-1, outside
 	a.removeGridCell(3)
 	a.focusGridCell(0, true)
-	tt.Frame()
+	a.changed()
+	gridFrame(tt)
 	input, ok := tt.Find(locales.CmdBarLabel())
 	if !ok {
 		t.Fatal("no command input")
@@ -180,13 +189,14 @@ func TestSessionGridCommandBarStableAndBroadcast(t *testing.T) {
 	cols, rows := f.web1.term().Size()
 	for _, index := range []int{3, 2, 1, 0} {
 		a.focusGridCell(index, false)
-		tt.Frame()
+		a.changed()
+		gridFrame(tt)
 		r, found := tt.Find(locales.CmdBarLabel())
 		c, h := f.web1.term().Size()
 		if !found || r != input || groupRect(t, tt, locales.GridCell(1)) != cell || c != cols || h != rows {
-			t.Fatalf("cell %d changed command bar, grid or terminal size", index+1)
+			t.Fatalf("cell %d changed command bar, grid or terminal size: input %v -> %v cell %v -> %v term %dx%d -> %dx%d", index+1, input, r, cell, groupRect(t, tt, locales.GridCell(1)), cols, rows, c, h)
 		}
-		info, _ := tt.Access(locales.CmdBarLabel())
+		info, _ := accessNamed(tt, locales.CmdBarLabel())
 		if info.Disabled != (index == 3 || index == 2) {
 			t.Fatalf("cell %d input disabled=%v", index+1, info.Disabled)
 		}
@@ -198,19 +208,21 @@ func TestSessionGridCommandBarStableAndBroadcast(t *testing.T) {
 		}
 		a.grid.cells[3] = s
 		a.focusGridCell(3, false)
-		tt.Frame()
+		a.changed()
+		gridFrame(tt)
 		r, found := tt.Find(locales.CmdBarLabel())
 		if !found || r != input || groupRect(t, tt, locales.GridCell(1)) != cell {
 			t.Fatal("pending credential placeholder changed the command bar or grid")
 		}
-		if info, _ := tt.Access(locales.CmdBarLabel()); !info.Disabled {
+		if info, _ := accessNamed(tt, locales.CmdBarLabel()); !info.Disabled {
 			t.Fatal("pending credential placeholder can send in current-session mode")
 		}
 		a.grid.cells[3] = nil
 		break
 	}
 	a.focusGridCell(0, true)
-	tt.Frame()
+	a.changed()
+	gridFrame(tt)
 	a.sendTo.mode = targetAll // the Commands tab's setting must stay independent
 	typeInBar(t, tt, "default-current")
 	f.want(t, "default", "default-current\r", "", "")
@@ -221,8 +233,9 @@ func TestSessionGridCommandBarStableAndBroadcast(t *testing.T) {
 		t.Fatal("broadcast reached an outside session or another window")
 	}
 	a.focusGridCell(3, false)
-	tt.Frame()
-	if info, _ := tt.Access(locales.CmdBarLabel()); info.Disabled {
+	a.changed()
+	gridFrame(tt)
+	if info, _ := accessNamed(tt, locales.CmdBarLabel()); info.Disabled {
 		t.Fatal("broadcast from an empty cell is disabled")
 	}
 	typeInBar(t, tt, "from-empty")
@@ -232,16 +245,19 @@ func TestSessionGridCommandBarStableAndBroadcast(t *testing.T) {
 	}
 	saveShot(t, tt, "session-grid-empty-broadcast-zh-Hans.png")
 	a.focusGridCell(2, false)
-	tt.Frame()
+	a.changed()
+	gridFrame(tt)
 	typeInBar(t, tt, "from-disconnected")
 	f.want(t, "disconnected selection", "from-disconnected\r", "from-disconnected\r", "")
 	a.zoomGridCell(0)
-	tt.Frame()
+	a.changed()
+	gridFrame(tt)
 	typeInBar(t, tt, "zoom-only")
 	f.want(t, "zoom", "zoom-only\r", "", "")
 	a.zoomGridCell(0)
 	a.active = slices.Index(a.sessions, outside)
-	tt.Frame()
+	a.changed()
+	gridFrame(tt)
 	typeInBar(t, tt, "peek-only")
 	f.want(t, "peek", "", "", "")
 	if outsideConn.sent(t, outside.term()) != "peek-only\r" {
@@ -249,25 +265,29 @@ func TestSessionGridCommandBarStableAndBroadcast(t *testing.T) {
 	}
 	a.focusGridCell(0, true)
 	a.moveToWindow(f.web2, otherWin)
-	tt.Frame()
+	a.changed()
+	gridFrame(tt)
 	typeInBar(t, tt, "after-move")
 	f.want(t, "moved member", "after-move\r", "", "")
 	// No live visible destination: keep the same row but disable typing.
 	a.removeGridCell(0)
 	a.focusGridCell(3, false)
-	tt.Frame()
-	if info, found := tt.Access(locales.CmdBarLabel()); !found || !info.Disabled {
+	a.changed()
+	gridFrame(tt)
+	if info, found := accessNamed(tt, locales.CmdBarLabel()); !found || !info.Disabled {
 		t.Fatal("no-target broadcast input must remain visible and disabled")
 	}
 	a.putGridSession(0, f.web1)
 	a.focusGridCell(0, true)
-	tt.Frame()
+	a.changed()
+	gridFrame(tt)
 	chooseGridCommandTarget(t, tt, locales.GridCommandCurrent())
 	if a.grid.commandScope != gridSendCurrent || a.sendTo.mode != targetAll {
 		t.Fatal("command bar target changed the Commands tab target")
 	}
 	a.exitSessionGrid()
-	tt.Frame()
+	a.changed()
+	gridFrame(tt)
 	typeInBar(t, tt, "after-exit")
 	f.want(t, "exit", "after-exit\r", "", "")
 	a.history.pending.Wait()
@@ -301,7 +321,8 @@ func TestSessionGridBroadcastMixedShellsAndFocusedPane(t *testing.T) {
 	unfocused := admin.panes.panes()[0]
 	focused := admin.pane()
 	setGridSubsetForTest(a, 2, 2)
-	tt.Frame()
+	a.changed()
+	gridFrame(tt)
 	chooseGridCommandTarget(t, tt, locales.GridCommandAll())
 	typeInBar(t, tt, "mixed-all")
 	untilInput(t, p, srv, "mixed-all\r")
@@ -327,7 +348,8 @@ func TestSessionGridSavedHostFolders(t *testing.T) {
 	a.hosts.Add(&config.Host{ID: config.NewHostID(), Name: "removed", Folder: prod.ID, DeletedAt: time.Now()})
 	a.hosts.Add(&config.Host{ID: config.NewHostID(), Name: "orphan-host", Addr: "127.0.0.1", Folder: "gone"})
 	setGridSubsetForTest(a, 1, 2)
-	tt.Frame()
+	a.changed()
+	gridFrame(tt)
 	revealGridHeader(t, tt, 1)
 	if err := tt.Click(locales.GridReplace() + " " + paneNumber(1)); err != nil {
 		t.Fatal(err)
@@ -355,7 +377,8 @@ func TestSessionGridSavedHostFolders(t *testing.T) {
 	if err := tt.Click(h.Title() + " · " + h.Target()); err != nil {
 		t.Fatal(err)
 	}
-	tt.Frame()
+	a.changed()
+	gridFrame(tt)
 	if a.grid.cells[0] == nil || a.grid.cells[0].Host != h || a.current() != a.grid.cells[0] {
 		t.Fatal("nested host did not open in the chosen cell")
 	}
@@ -372,8 +395,9 @@ func TestSessionGridFloatingTitlesKeepTerminalSizeAndFocus(t *testing.T) {
 	second.setName("second")
 	untilScreen(t, p, second, "ready")
 	setGridSubsetForTest(a, 1, 2)
-	tt.Move(700, 500)
-	tt.Frame()
+	tt.MoveTo(pt(700, 500))
+	a.changed()
+	gridFrame(tt)
 	cols, rows := first.term().Size()
 	if a.grid.titles {
 		t.Fatal("titles should start collapsed")
@@ -383,31 +407,33 @@ func TestSessionGridFloatingTitlesKeepTerminalSizeAndFocus(t *testing.T) {
 	}
 	revealGridHeader(t, tt, 2)
 	if _, visible := tt.AccessByRole(ui.RoleButton, locales.GridZoom()); !visible {
-		t.Fatal("hover did not reveal the floating title")
+		t.Fatalf("hover did not reveal the floating title: hover=%v track=%v cell=%v texts=%q", a.grid.headerHover, a.grid.headerTrack[1] != nil, groupRect(t, tt, locales.GridCell(2)), tt.Texts())
 	}
 	if c, r := first.term().Size(); c != cols || r != rows {
 		t.Fatal("hovering a title resized the terminal")
 	}
 	r := groupRect(t, tt, locales.GridCell(2))
-	tt.ClickAt(r.X+60, r.Y+14)
+	tt.ClickAt(pt(r.X+60, r.Y+14))
 	tt.Type("via-title")
 	tt.Key(0, ui.KeyEnter)
 	untilScreen(t, p, first, "via-title")
 	if strings.Contains(second.term().Text(), "via-title") || a.current() != first {
 		t.Fatal("title selection and terminal keyboard focus disagree")
 	}
-	tt.Move(700, 500)
-	tt.Frame()
+	tt.MoveTo(pt(700, 500))
+	a.changed()
+	gridFrame(tt)
 	if _, visible := tt.AccessByRole(ui.RoleButton, locales.GridZoom()); visible {
 		t.Fatal("title stayed after the pointer left")
 	}
 	if err := tt.Click(locales.GridSettings()); err != nil {
 		t.Fatal(err)
 	}
-	if err := tt.ChooseMenuItem(locales.GridPinTitles()); err != nil {
+	if err := chooseItem(tt, locales.GridPinTitles()); err != nil {
 		t.Fatal(err)
 	}
-	tt.Frame()
+	a.changed()
+	gridFrame(tt)
 	_, pinnedRows := first.term().Size()
 	if !a.grid.titles || pinnedRows >= rows {
 		t.Fatal("pinning did not switch to an explicit title row")
@@ -415,10 +441,11 @@ func TestSessionGridFloatingTitlesKeepTerminalSizeAndFocus(t *testing.T) {
 	if err := tt.Click(locales.GridSettings()); err != nil {
 		t.Fatal(err)
 	}
-	if err := tt.ChooseMenuItem(locales.GridPinTitles()); err != nil {
+	if err := chooseItem(tt, locales.GridPinTitles()); err != nil {
 		t.Fatal(err)
 	}
-	tt.Frame()
+	a.changed()
+	gridFrame(tt)
 	if c, r := first.term().Size(); a.grid.titles || c != cols || r != rows || !strings.Contains(first.term().Text(), "via-title") {
 		t.Fatal("unpinning lost the terminal size or output")
 	}
@@ -457,7 +484,8 @@ func TestSessionGridLayoutAndOwnership(t *testing.T) {
 	}
 	for _, shape := range [][2]int{{1, 2}, {2, 1}, {2, 2}, {2, 3}, {3, 2}, {2, 4}, {4, 2}} {
 		setGridSubsetForTest(a, shape[0], shape[1])
-		tt.Frame()
+		a.changed()
+		gridFrame(tt)
 		for i := range a.grid.cells {
 			r := groupRect(t, tt, locales.GridCell(i+1))
 			if r.W < 1 || r.H < 1 {
@@ -471,19 +499,23 @@ func TestSessionGridListPeekDragAndReturn(t *testing.T) {
 	a, _, tt := dragApp(t, true, "web-1", "db-1", "cache-1")
 	web, db, cache := a.sessions[0], a.sessions[1], a.sessions[2]
 	setGridSubsetForTest(a, 1, 2)
-	tt.Frame()
-	tt.ClickAt(rowCenter(t, tt, "cache-1"))
-	tt.Frame()
+	a.changed()
+	gridFrame(tt)
+	tt.ClickAt(pt(rowCenter(t, tt, "cache-1")))
+	a.changed()
+	gridFrame(tt)
 	if !a.grid.peek || a.current() != cache || !slices.Equal(a.grid.cells, []*Session{web, db}) {
 		t.Fatal("an outside session should be viewed alone, retaining the grid")
 	}
 	clickButton(t, tt, locales.GridReturn())
-	tt.Frame()
+	a.changed()
+	gridFrame(tt)
 	if a.grid.peek || a.current() != web {
 		t.Fatal("return did not restore the selected cell")
 	}
-	tt.ClickAt(rowCenter(t, tt, "db-1"))
-	tt.Frame()
+	tt.ClickAt(pt(rowCenter(t, tt, "db-1")))
+	a.changed()
+	gridFrame(tt)
 	if a.grid.focus != 1 || a.current() != db || a.connSession() != db {
 		t.Fatal("list selection and panel target disagree")
 	}
@@ -498,29 +530,35 @@ func TestSessionGridListPeekDragAndReturn(t *testing.T) {
 		t.Fatal("drag replacement did not preserve the old session")
 	}
 	a.NewTab()
-	tt.Frame()
+	a.changed()
+	gridFrame(tt)
 	if !a.grid.peek || !tt.HasText(locales.GridReturn()) {
 		t.Fatal("new tab should retain a return path")
 	}
 	clickButton(t, tt, locales.GridReturn())
-	tt.Frame()
+	a.changed()
+	gridFrame(tt)
 	if a.current() != cache || a.grid.peek {
 		t.Fatal("return from the new tab lost the grid selection")
 	}
 	// A header can drag its session, just like its list row.
 	r := groupRect(t, tt, locales.GridCell(1))
-	tt.Move(r.X+r.W-8, r.Y+6)
-	tt.Frame()
+	tt.MoveTo(pt(r.X+r.W-8, r.Y+6))
+	a.changed()
+	gridFrame(tt)
 	x0, y0 := r.X+50, r.Y+16
 	x, y = center(groupRect(t, tt, locales.GridCell(2)))
-	tt.Press(x0, y0)
-	tt.Move(x0+10, y0)
-	tt.Frame()
-	tt.Move(x, y)
-	tt.Frame()
-	tt.Release(x, y)
+	tt.PressButton(pt(x0, y0), 0, 1)
+	tt.MoveTo(pt(x0+10, y0))
+	a.changed()
+	gridFrame(tt)
+	tt.MoveTo(pt(x, y))
+	a.changed()
+	gridFrame(tt)
+	tt.ReleaseButton(pt(x, y), 0)
 	for range 3 {
-		tt.Frame()
+		a.changed()
+		gridFrame(tt)
 	}
 	if !slices.Equal(a.grid.cells, []*Session{cache, db}) {
 		t.Fatal("header drag did not swap its session")
@@ -528,9 +566,11 @@ func TestSessionGridListPeekDragAndReturn(t *testing.T) {
 	// Closing an invisible grid member during a peek must not change
 	// the unrelated session the user is currently viewing.
 	a.active = slices.Index(a.sessions, web)
-	tt.Frame()
+	a.changed()
+	gridFrame(tt)
 	a.closeSession(db)
-	tt.Frame()
+	a.changed()
+	gridFrame(tt)
 	if a.current() != web || !a.grid.peek {
 		t.Fatal("closing a hidden member stole the single-view selection")
 	}
@@ -545,17 +585,18 @@ func TestSessionGridActualTerminalFocusAndCommands(t *testing.T) {
 	admin := openAdmin(t, a, p)
 	admin.setName("admin")
 	setGridSubsetForTest(a, 1, 2)
-	tt.Frame()
+	a.changed()
+	gridFrame(tt)
 	// The inactive session asks for focus; it must not take the keyboard.
 	regular.panes.refocus = true
-	tt.ClickAt(center(groupRect(t, tt, locales.GridCell(1))))
+	tt.ClickAt(pt(center(groupRect(t, tt, locales.GridCell(1)))))
 	tt.Type("only-admin")
 	tt.Key(0, ui.KeyEnter)
 	untilScreen(t, p, admin, "only-admin")
 	if strings.Contains(regular.term().Text(), "only-admin") || a.current() != admin {
 		t.Fatal("inactive cell took keyboard input")
 	}
-	tt.ClickAt(center(groupRect(t, tt, locales.GridCell(2))))
+	tt.ClickAt(pt(center(groupRect(t, tt, locales.GridCell(2)))))
 	tt.Type("only-regular")
 	tt.Key(0, ui.KeyEnter)
 	untilScreen(t, p, regular, "only-regular")
@@ -622,7 +663,8 @@ func TestSessionGridWindowMoveAndClose(t *testing.T) {
 		}
 	})
 	p.tt = tt
-	tt.Frame()
+	a.changed()
+	gridFrame(tt)
 	if first.grid.cells[0] != web || a.current() != web {
 		t.Fatal("another window changed the first window's grid")
 	}
@@ -637,7 +679,8 @@ func TestSessionGridKeyboardSwitchMovesInput(t *testing.T) {
 			if action == "empty" {
 				a.removeGridCell(1)
 			}
-			tt.Frame()
+			a.changed()
+			gridFrame(tt)
 			start, want := 1, 2
 			if action == "previous" || action == "right-click" {
 				want = 1
@@ -645,7 +688,7 @@ func TestSessionGridKeyboardSwitchMovesInput(t *testing.T) {
 			if action == "previous" {
 				start = 2
 			}
-			tt.ClickAt(center(groupRect(t, tt, locales.GridCell(start))))
+			tt.ClickAt(pt(center(groupRect(t, tt, locales.GridCell(start)))))
 			switch action {
 			case "next":
 				press(tt, a, scNextTab)
@@ -656,10 +699,11 @@ func TestSessionGridKeyboardSwitchMovesInput(t *testing.T) {
 			case "empty":
 				press(tt, a, scFocusPaneRight)
 			case "right-click":
-				tt.RightClickAt(center(groupRect(t, tt, locales.GridCell(2))))
-				tt.CloseMenu()
+				tt.RightClickAt(pt(center(groupRect(t, tt, locales.GridCell(2)))))
+				closeMenu(tt)
 			}
-			tt.Frame()
+			a.changed()
+			gridFrame(tt)
 			tt.Type("typed")
 			tt.Key(0, ui.KeyEnter)
 			switch action {
@@ -741,10 +785,11 @@ func TestSessionGridIndependentSSHAndFiles(t *testing.T) {
 			second.files.cwd == home+"/b" && !second.files.loading
 	})
 	setGridSubsetForTest(a, 1, 2)
-	tt.Frame()
+	a.changed()
+	gridFrame(tt)
 	typeInBar(t, tt, "second-ssh")
 	untilInput(t, p, srv, "", "second-ssh\r")
-	tt.ClickAt(center(groupRect(t, tt, locales.GridCell(2))))
+	tt.ClickAt(pt(center(groupRect(t, tt, locales.GridCell(2)))))
 	p.until(t, "the first session's file panel", func() bool { return first.files.cwd == home+"/a" && !first.files.loading })
 	if a.current() != first || a.connSession() != first {
 		t.Fatal("SSH file panel target did not follow the selected cell")
@@ -882,7 +927,8 @@ func TestSessionGridCredentialReturnKeepsItsDestination(t *testing.T) {
 			p.until(t, "the grid prompt", func() bool { return a.pwOpen && a.pwNeed.host == gridHost })
 			a.pwText = "grid-password"
 			a.passwordEntered()
-			tt.Frame()
+			a.changed()
+			gridFrame(tt)
 			if tab.Host != gridHost || a.grid.cells[1] != tab {
 				t.Fatal("grid credentials did not connect their destination")
 			}
@@ -980,7 +1026,8 @@ func TestSessionGridConcurrentCredentialPrompts(t *testing.T) {
 				a.pwText = "first-password"
 				a.passwordEntered()
 			}
-			tt.Frame()
+			a.changed()
+			gridFrame(tt)
 			if finish != "enter" && finish != "cancel" && finish != "shrink" {
 				if a.isOpen(second) || second.Host != nil || a.pwOpen {
 					t.Fatal("a discarded credential request revived its session or prompt")
@@ -1011,7 +1058,8 @@ func TestSessionGridClosingSessionKeepsEmptySelection(t *testing.T) {
 			a.grid.commandScope = gridSendPage
 			a.grid.emptyBar.text = "draft-from-empty"
 			a.closeSession(closing)
-			tt.Frame()
+			a.changed()
+			gridFrame(tt)
 			if a.current() != nil || a.grid.focus != 3 || a.grid.peek || a.grid.emptyBar.text != "draft-from-empty" {
 				t.Fatal("closing an unrelated row changed the empty selection or command draft")
 			}
@@ -1031,7 +1079,8 @@ func TestSessionGridHiddenByMaximizedPanel(t *testing.T) {
 			a.focusGridCell(0, true)
 			a.grid.commandScope = gridSendPage
 			a.setPanelMaximized(f.web1, true)
-			tt.Frame()
+			a.changed()
+			gridFrame(tt)
 			if _, ok := tt.Find(locales.CmdBarLabel()); ok {
 				t.Fatal("expected the maximized panel to hide the terminals")
 			}
@@ -1053,7 +1102,8 @@ func TestSessionGridHiddenByMaximizedPanel(t *testing.T) {
 				a.focusGridCell(0, true)
 				a.setPanelMaximized(f.web1, true)
 				a.fullScreen.on, a.grid.concentrated = mode == "fullscreen", mode == "concentration"
-				tt.Frame()
+				a.changed()
+				gridFrame(tt)
 				if _, ok := tt.Find(locales.CmdBarLabel()); !ok || len(a.gridCommandTargets()) != 2 {
 					t.Fatalf("%s lost its visible grid targets", mode)
 				}
@@ -1081,7 +1131,8 @@ func TestSessionGridClosePaneWhilePanelIsCovered(t *testing.T) {
 			a.setPanelMaximized(s, true)
 			a.setFullScreen(mode == "fullscreen")
 			a.grid.concentrated = mode == "concentration"
-			tt.Frame()
+			a.changed()
+			gridFrame(tt)
 			press(tt, a, scFocusPaneLeft)
 			if s.pane() != s.panes.panes()[0] {
 				t.Fatal("navigation skipped the visible inner pane")
@@ -1118,20 +1169,22 @@ func TestSessionGridScreenshotsAndControls(t *testing.T) {
 				term.Feed([]byte(fmt.Sprintf("\x1b[1;32m%s\x1b[0m\r\n$ uptime\r\n 10:32:41 up 18 days, load: 0.12, 0.09, 0.06\r\n$ ", name)))
 			}
 			a.active = 0
-			tt := ui.NewTester(a.View, 1440, 900)
+			tt := newTester(t, a.View, 1440, 900)
 			tt.SetLocale(lang)
 			tt.SetScale(2)
 			tt.SetDark(true)
 			p.tt = tt
-			tt.Frame()
+			a.changed()
+			gridFrame(tt)
 			// The ordinary session's command-bar entry opens a real grid.
 			if err := tt.Click(locales.GridTitle()); err != nil {
 				t.Fatal(err)
 			}
-			if err := tt.ChooseMenuItem(locales.GridFour()); err != nil {
+			if err := chooseItem(tt, locales.GridFour()); err != nil {
 				t.Fatal(err)
 			}
-			tt.Frame()
+			a.changed()
+			gridFrame(tt)
 			if !a.grid.enabled() || len(a.grid.cells) != 4 {
 				t.Fatal("grid entry failed")
 			}
@@ -1141,19 +1194,23 @@ func TestSessionGridScreenshotsAndControls(t *testing.T) {
 					a.putGridSession(i, a.sessions[i])
 				}
 				a.focusGridCell(0, true)
-				tt.Frame()
+				a.changed()
+				gridFrame(tt)
 				saveShot(t, tt, fmt.Sprintf("session-grid-%d-%s.png", n, lang))
 			}
 			revealGridHeader(t, tt, 6)
 			saveShot(t, tt, "session-grid-8-hover-"+lang+".png")
 			a.grid.titles = true
-			tt.Frame()
+			a.changed()
+			gridFrame(tt)
 			saveShot(t, tt, "session-grid-8-titles-"+lang+".png")
 			a.grid.titles = false
-			tt.Move(500, 850)
-			tt.Frame()
+			tt.MoveTo(pt(500, 850))
+			a.changed()
+			gridFrame(tt)
 			clickButton(t, tt, locales.GridFocusMode())
-			tt.Frame()
+			a.changed()
+			gridFrame(tt)
 			if !a.grid.concentrated || tt.HasText(locales.SessionsTitle(8)) {
 				t.Fatal("focus mode did not hide the surrounding panels")
 			}
@@ -1161,48 +1218,56 @@ func TestSessionGridScreenshotsAndControls(t *testing.T) {
 			// Test the real divider gesture and double-click reset.
 			r1, r2 := groupRect(t, tt, locales.GridCell(1)), groupRect(t, tt, locales.GridCell(2))
 			x, y := (r1.X+r1.W+r2.X)/2, r1.Y+r1.H/2
-			tt.Press(x, y)
-			tt.Move(x+40, y)
-			tt.Frame()
-			tt.Release(x+40, y)
-			tt.Frame()
+			tt.PressButton(pt(x, y), 0, 1)
+			tt.MoveTo(pt(x+40, y))
+			a.changed()
+			gridFrame(tt)
+			tt.ReleaseButton(pt(x+40, y), 0)
+			a.changed()
+			gridFrame(tt)
 			if a.grid.colSize[0] == 25 {
 				t.Fatal("divider did not move")
 			}
 			r1, r2 = groupRect(t, tt, locales.GridCell(1)), groupRect(t, tt, locales.GridCell(2))
 			x = (r1.X + r1.W + r2.X) / 2
-			tt.ClickAt(x, y)
-			tt.ClickAt(x, y)
-			tt.Frame()
+			doubleClick(tt, pt(x, y))
+			a.changed()
+			gridFrame(tt)
 			if a.grid.colSize[0] != 25 {
 				t.Fatalf("double-click reset: %v", a.grid.colSize)
 			}
 			r := groupRect(t, tt, locales.GridCell(1))
-			tt.Move(r.X+r.W-8, r.Y+6)
-			tt.Frame()
+			tt.MoveTo(pt(r.X+r.W-8, r.Y+6))
+			a.changed()
+			gridFrame(tt)
 			clickButton(t, tt, locales.GridZoom())
-			tt.Frame()
+			a.changed()
+			gridFrame(tt)
 			if !a.grid.zoomed {
 				t.Fatal("zoom button failed")
 			}
 			r = groupRect(t, tt, locales.GridCell(1))
-			tt.Move(r.X+r.W-8, r.Y+6)
-			tt.Frame()
+			tt.MoveTo(pt(r.X+r.W-8, r.Y+6))
+			a.changed()
+			gridFrame(tt)
 			clickButton(t, tt, locales.GridRestore())
-			tt.Frame()
+			a.changed()
+			gridFrame(tt)
 			if a.grid.zoomed {
 				t.Fatal("restore button failed")
 			}
 			clickButton(t, tt, locales.GridShowPanels())
-			tt.Frame()
+			a.changed()
+			gridFrame(tt)
 			if a.grid.concentrated || !tt.HasText(locales.SessionsTitle(8)) {
 				t.Fatal("restoring panels failed")
 			}
 			// Dense layouts retain usable controls in a smaller window too.
-			small := ui.NewTester(a.View, 1000, 700)
+			small := newTester(t, a.View, 1000, 700)
 			small.SetLocale(lang)
 			small.SetDark(true)
 			p.tt = small
+			a.changed()
 			small.Frame()
 			for i := range 8 {
 				r := groupRect(t, small, locales.GridCell(i+1))
@@ -1213,9 +1278,10 @@ func TestSessionGridScreenshotsAndControls(t *testing.T) {
 			if err := small.Click(locales.GridSettings()); err != nil {
 				t.Fatal(err)
 			}
-			if err := small.ChooseMenuItem(locales.GridExit()); err != nil {
+			if err := chooseItem(small, locales.GridExit()); err != nil {
 				t.Fatal(err)
 			}
+			a.changed()
 			small.Frame()
 			if a.grid.enabled() || len(a.sessions) != 8 || a.current() == nil || a.current().term() == nil {
 				t.Fatal("exiting the grid closed sessions")
@@ -1223,3 +1289,7 @@ func TestSessionGridScreenshotsAndControls(t *testing.T) {
 		})
 	}
 }
+
+// Terminal views refresh their emulator size through a posted UI callback.
+// Draw the next frame too before comparing geometry or taking a screenshot.
+func gridFrame(tt *ui.Tester) { tt.Frame(); tt.Frame() }

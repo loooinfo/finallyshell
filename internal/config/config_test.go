@@ -74,6 +74,30 @@ func TestHostHelpers(t *testing.T) {
 	}
 }
 
+func TestNewHostAndFolderIDs(t *testing.T) {
+	for _, tc := range []struct {
+		prefix string
+		newID  func() string
+	}{
+		{"h", NewHostID},
+		{"f", NewFolderID},
+	} {
+		t.Run(tc.prefix, func(t *testing.T) {
+			seen := make(map[string]bool)
+			for range 1024 {
+				id := tc.newID()
+				if !strings.HasPrefix(id, tc.prefix) || id == tc.prefix {
+					t.Fatalf("ID %q must have prefix %q and a suffix", id, tc.prefix)
+				}
+				if seen[id] {
+					t.Fatalf("duplicate ID %q", id)
+				}
+				seen[id] = true
+			}
+		})
+	}
+}
+
 func TestLoadNoFile(t *testing.T) {
 	t.Setenv("FINALLYSHELL_DIR", t.TempDir())
 	s, err := LoadHosts()
@@ -506,5 +530,23 @@ func TestKeepAliveSetting(t *testing.T) {
 	}
 	if got := WithSyncedSettings(s, nil); got.KeepAliveInterval() != DefaultKeepAliveSeconds {
 		t.Errorf("without the key: %d", got.KeepAliveInterval())
+	}
+}
+
+// The selection toolbar is on unless settings.json says false, and is
+// written only when it is off.
+func TestSelectionToolbarSetting(t *testing.T) {
+	for data, off := range map[string]bool{`{}`: false, `{"selectionToolbar":true}`: false, `{"selectionToolbar":null}`: false, `{"selectionToolbar":false}`: true} {
+		var s Settings
+		if err := json.Unmarshal([]byte(data), &s); err != nil || bool(s.NoSelectionToolbar) != off {
+			t.Errorf("%s: off %v, %v; want %v", data, s.NoSelectionToolbar, err, off)
+		}
+		want := `{}`
+		if off {
+			want = data
+		}
+		if got, err := json.Marshal(s); err != nil || string(got) != want {
+			t.Errorf("%s written as %s, %v; want %s", data, got, err, want)
+		}
 	}
 }

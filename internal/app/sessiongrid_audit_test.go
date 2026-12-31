@@ -5,8 +5,6 @@ import (
 	"testing"
 
 	"finallyshell/locales"
-
-	"github.com/egoist/mygo/ui"
 )
 
 func TestSessionGridNarrowCellControlsStayClearOfMarker(t *testing.T) {
@@ -22,22 +20,23 @@ func TestSessionGridNarrowCellControlsStayClearOfMarker(t *testing.T) {
 				a.active = 0
 				a.setGridLayout(2, 4)
 				a.grid.titles = pinned
-				tt := ui.NewTester(a.View, mainWinMinWidth, mainWinMinHeight)
+				tt := newTester(t, a.View, mainWinMinWidth, mainWinMinHeight)
 				p.tt = tt
-				tt.Frame()
+				a.changed()
+				gridFrame(tt)
 				for _, label := range []string{locales.GridNextPage(), locales.GridSettings(), locales.GridCommandScope()} {
-					control, ok := tt.Access(label)
+					control, ok := accessNamed(tt, label)
 					if !ok || control.Bounds.X+control.Bounds.W > mainWinMinWidth {
 						t.Fatalf("minimum-width window hides %q: found=%v bounds=%v", label, ok, control.Bounds)
 					}
 				}
 				revealGridHeader(t, tt, 1)
-				marker, ok := tt.Access(locales.GridCellCorner(1))
+				marker, ok := accessNamed(tt, locales.GridCellCorner(1))
 				if !ok {
 					t.Fatal("missing cell marker")
 				}
 				for _, label := range []string{locales.GridReplace() + " " + paneNumber(1)} {
-					button, ok := tt.Access(label)
+					button, ok := accessNamed(tt, label)
 					if !ok {
 						t.Fatalf("missing cell control %q; texts=%q", label, tt.Texts())
 					}
@@ -54,20 +53,23 @@ func TestSessionGridNarrowCellControlsStayClearOfMarker(t *testing.T) {
 					}
 				}
 				openMenu()
-				if err := tt.ChooseMenuItem(locales.GridZoom()); err != nil {
+				if err := chooseItem(tt, locales.GridZoom()); err != nil {
 					t.Fatal("narrow-cell menu lost zoom:", err)
 				}
-				tt.Frame()
+				a.changed()
+				gridFrame(tt)
 				if !a.grid.zoomed || a.current() != original {
 					t.Fatal("narrow-cell zoom changed the target")
 				}
 				a.zoomGridCell(0)
-				tt.Frame()
+				a.changed()
+				gridFrame(tt)
 				openMenu()
-				if err := tt.ChooseMenuItem(locales.GridRemove()); err != nil {
+				if err := chooseItem(tt, locales.GridRemove()); err != nil {
 					t.Fatal("narrow-cell menu lost removal:", err)
 				}
-				tt.Frame()
+				a.changed()
+				gridFrame(tt)
 				if a.grid.slot(original) >= 0 || !a.isOpen(original) || !barLive(original) {
 					t.Fatal("removing the narrow cell closed its connection")
 				}
@@ -89,9 +91,10 @@ func TestSessionGridAllPagesHiddenPanelCannotSend(t *testing.T) {
 	a.setGridLayout(1, 2)
 	a.grid.commandScope = gridSendAllPages
 	a.setPanelMaximized(sessions[0], true)
-	tt := ui.NewTester(a.View, 1280, 820)
+	tt := newTester(t, a.View, 1280, 820)
 	p.tt = tt
-	tt.Frame()
+	a.changed()
+	gridFrame(tt)
 	if a.commandBarLive(sessions[0]) || len(a.gridCommandTargets()) != 0 {
 		t.Fatal("covered grid exposed all-pages broadcast targets")
 	}
@@ -120,11 +123,12 @@ func TestSessionGridNarrowToolbarWithWiderText(t *testing.T) {
 				a.active = 0
 				a.setGridLayout(2, 4)
 				a.grid.commandScope = gridSendAllPages
-				tt := ui.NewTester(a.View, mainWinMinWidth, mainWinMinHeight)
+				tt := newTester(t, a.View, mainWinMinWidth, mainWinMinHeight)
 				p.tt = tt
-				tt.Frame()
+				a.changed()
+				gridFrame(tt)
 				for _, label := range []string{locales.GridNextPage(), locales.GridSettings(), locales.GridFocusMode(), locales.GridCommandScope()} {
-					control, ok := tt.Access(label)
+					control, ok := accessNamed(tt, label)
 					if !ok || control.Bounds.W == 0 || control.Bounds.X+control.Bounds.W > mainWinMinWidth {
 						t.Fatalf("wider text hides %q: found=%v bounds=%v", label, ok, control.Bounds)
 					}

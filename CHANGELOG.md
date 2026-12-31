@@ -2,6 +2,22 @@
 
 Personal fork release notes, newest first, in English and Simplified Chinese. Older upstream release notes are retained below. See [development documentation](docs/en/development.md#releasing) for the release process.
 
+## 0.6.3
+
+### English
+
+- **[0.6.3-custom.20270101.1]** Integrate upstream main `faa4c56`, including MyGo 1.0 (`v1.0.0-beta.19`), the copy/paste/find toolbar beside selected terminal text, unique host/folder IDs, active-download keepalive fixes and faster editor line-ending status.
+- **[Upstream integration]** Names-only quick-command buttons (#378) and trusted-host rekey handling (#361) are now inherited upstream behavior. Keep the fork's extra host-key replacement safeguards and regression coverage.
+- **[Personal features]** Adapt independent 2/4/6/8-cell session grids, paging, explicit current/page/all-page command scopes and Windows administrator terminals to the retained UI. Preserve encrypted command/group/order sync through Gist, WebDAV and S3, including local-save and recovery safeguards.
+- **[Distribution]** Publish Windows x64 ZIP and macOS Apple Silicon arm64 DMG together, with SHA-256 and source/build provenance. Automatic updates remain disabled. Version basis: upstream `0.6.2-preview.2` → `0.6.3` (base patch + 1).
+
+### 简体中文
+
+- **[0.6.3-custom.20270101.1]** 合入上游 main `faa4c56`，包含 MyGo 1.0（`v1.0.0-beta.19`）、终端选中文本旁的复制/粘贴/查找工具栏、连接与文件夹唯一 ID、下载活跃时的保活修复及编辑器换行状态性能改进。
+- **[上游整合]** 快捷命令“仅显示名称”（#378）及已信任主机密钥的重协商处理（#361）现已由上游包含。保留自用主机密钥替换的额外保护及回归测试。
+- **[自用功能]** 将 2/4/6/8 格独立会话分屏、分页、当前/当前页/全部页命令范围及 Windows 管理员终端适配到新的持久界面。保留 Gist、WebDAV、S3 的加密命令/分组/顺序同步，以及本地保存失败和恢复保护。
+- **[发行]** 同时发布 Windows x64 ZIP 和 macOS Apple Silicon arm64 DMG，附 SHA-256、源码和构建信息，继续关闭自动更新。版本依据：上游 `0.6.2-preview.2` → `0.6.3`（基础修订号加一）。
+
 ## 0.6.2
 
 ### English
@@ -65,6 +81,18 @@ Personal fork release notes, newest first, in English and Simplified Chinese. Ol
 - Disabled local-terminal buttons explain the privilege restriction with MyGo v0.11.1's disabled-button tooltips.
 - The personal portable package has automatic updates disabled; download future personal releases from `loooinfo/finallyshell` and extract the complete ZIP.
 
+- When files or folders you move, upload or download have names that are already taken, a dialog lists them and asks what to do: "Skip files" or "Replace files". Folders of the same name are merged.
+- Drag the groups of the Commands page to change their order; the order is kept after a restart.
+- New "Names only" checkbox in the Commands page's toolbar: the buttons show only the commands' names, without the preview and the line count. Hovering a button still shows the whole command. It is off by default.
+- Choose the terminal's default cursor in Options › Terminal › Cursor style: Block, Vertical bar or Underline. It applies to terminals opened or reconnected from then on.
+- A server's host key you just trusted is no longer asked about again during the same connection, which could interrupt a large transfer.
+- A connection that is still receiving data, as during a download, is no longer closed because the server answers keepalives late.
+- The Files panel follows the terminal's folder when a login command takes a while to finish, and when you switch between split panes.
+- The selected session or connection in the sidebar keeps its accent color while you work in the terminal or another field.
+- The file panel's context menus stay the system's own when "Fast Delete (rm)" is on.
+- Connections and folders created in quick succession no longer get the same ID, which could crash the connection manager.
+- Editing large files in the file editor is lighter: the line endings are no longer counted again after each change.
+
 ### 简体中文
 
 - Windows x64 自用版，基于上游 `4f21243`（0.6.0 和 0.6.1-preview.1 之后），包含截至该提交的全部上游更新，界面库为 MyGo v0.11.1。
@@ -73,6 +101,18 @@ Personal fork release notes, newest first, in English and Simplified Chinese. Ol
 - 后台管理员终端在首次显示前就使用窗口当前配色，包括跟随深色界面时。
 - 适配 MyGo v0.11.1 的禁用按钮提示行为，无法打开普通本地终端时正确说明权限限制。
 - 自用便携包关闭自动更新；后续自用版本从 `loooinfo/finallyshell` 下载并完整解压 ZIP。
+
+- 移动、上传或下载的文件和文件夹遇到同名项目时，会弹窗列出它们并询问怎么处理：“跳过同名文件”或“覆盖同名文件”。同名文件夹会合并。
+- “命令”页的分组可以拖动排序，重启后顺序不变。
+- “命令”页工具栏新增“仅显示名称”：勾选后按钮只显示命令名称，不显示命令预览和行数。鼠标悬停仍显示完整命令。默认关闭。
+- 可以在“选项 › 终端 › 光标样式”里选择终端的默认光标：块状、竖线或短横线。对之后新打开或重新连接的终端生效。
+- 刚信任过的主机密钥，在同一次连接中不会再重复询问；以前这可能会中断大文件传输。
+- 连接仍在接收数据时（比如正在下载），不会再因为服务器迟迟没有回复保活请求而被断开。
+- 登录命令执行较久，或者在分屏之间切换时，文件面板也会跟随终端所在的文件夹。
+- 在终端或其他输入框里操作时，侧栏中选中的会话或连接保持强调色。
+- 开启“快速删除（rm）”后，文件面板的右键菜单仍使用系统原生菜单。
+- 短时间内连续新建的连接和文件夹不会再得到相同的 ID；以前这可能让连接管理器崩溃。
+- 用文件编辑器编辑大文件更轻快：每次修改后不再重新统计整个文件的换行符。
 
 ## 0.6.0
 

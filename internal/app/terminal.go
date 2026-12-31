@@ -3,88 +3,93 @@ package app
 import (
 	"finallyshell/locales"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
 // terminalArea shows the active session's terminal, its panes, or what
 // keeps it from showing.
-func (a *App) terminalArea(c *ui.Context) {
-	if a.grid.enabled() {
-		a.gridArea(c)
-		return
-	}
-	defer a.finishGridAction()
-	a.sessionTerminal(c, a.current(), true)
+func (a *App) terminalArea() {
+	ui.Show(a.live(a.grid.enabled), a.gridArea, a.singleTerminalArea)
 }
-
-// sessionTerminal draws a session without changing the window's selection.
-// The grid shares one command bar with its own explicit send target.
-func (a *App) sessionTerminal(c *ui.Context, s *Session, bar bool) {
-	if s == nil || s.isNewTab() {
-		a.startPage(c, s)
-		return
+func (a *App) singleTerminalArea() {
+	type shown struct {
+		s      *Session
+		newTab bool
 	}
-	colors := a.termColors()
-	termText := colors.Foreground
-	area := ui.Column(c.Key(s.ID)).Fill().Background(colors.Background)
-	if !a.grid.shown() || a.current() == s {
-		a.reconnectShortcut(area, s)
-	}
-	area.Children(func() {
-		if bar {
-			a.localAdminHeader(c, s)
-		}
-		if s.status != statusConnected {
-			a.statusBanner(c, s)
-		}
-		if s.term() != nil {
-			a.paneArea(c, s)
-			if bar && a.commandBarOn() {
-				a.commandBar(c, s)
-			}
+	ui.DynamicOn(a.live(func() shown {
+		s := a.current()
+		return shown{s, s == nil || s.isNewTab()}
+	}), func(at shown) {
+		if at.newTab {
+			a.startPage(at.s)
 			return
 		}
-		connecting := s.status == statusConnecting
-		msg := ui.Column(c.Key(connecting)).Grow(1).Center().Gap(12)
-		if !connecting && (!a.grid.shown() || a.current() == s) {
-			// For the key that connects again.
-			msg.Focusable().FocusRing(false).AutoFocus()
-		}
-		msg.Children(func() {
-			if s.status == statusConnecting {
-				ui.Spinner(c).TextColor(termText).FontSize(22)
-				ui.Text(c, locales.ConnectingTo(s.target())).TextColor(termText)
-			} else {
-				ui.Text(c, s.statusText()).TextColor(termText).FontSize(15)
-			}
+		a.sessionTerminal(at.s, true)
+	})
+}
+
+// sessionArea is terminalArea for s.
+func (a *App) sessionArea(s *Session) { a.sessionTerminal(s, true) }
+func (a *App) sessionTerminal(s *Session, bar bool) {
+	termText := a.live(func() style.Color { return a.termColors().Foreground })
+	area := ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Background(a.live(func() style.Color { return a.termColors().Background }))).
+		OnKey(func(k ui.KeyEvent) bool {
+			return (!a.grid.shown() || a.current() == s) && a.reconnectKey(s, keyCombo{k.Mods, k.Key})
 		})
-		if bar && a.commandBarOn() {
-			a.commandBar(c, s) // disabled, until the shell is there
+	area.Children(func() {
+		if bar {
+			a.localAdminHeader(s)
 		}
+		ui.Show(a.live(func() bool {
+			return s.status != statusConnected && !(s.status == statusConnecting && s.term() == nil)
+		}), func() { a.statusBanner(s) })
+		ui.Show(a.live(func() bool { return s.term() != nil }), func() { a.paneArea(s) }, func() {
+			ui.DynamicOn(a.live(func() bool { return s.status == statusConnecting }), func(connecting bool) {
+				msg := ui.Column().Style(style.Grow(1), style.Align(style.Center), style.Justify(style.Center), style.Gap(12))
+				if !connecting && !a.pwOpen && (!a.grid.shown() || a.current() == s) {
+					// For the key that connects again, but not from the prompt
+					// that opens as the session fails.
+					msg.Focusable().FocusRing(false).AutoFocus()
+				}
+				msg.Children(func() {
+					if connecting {
+						ui.Spinner().Style(style.TextColor(termText), style.FontSize(22))
+						ui.Text(a.live(func() string { return locales.ConnectingTo(s.target()) })).Style(style.TextColor(termText))
+					} else {
+						ui.Text(a.live(s.statusText)).Style(style.TextColor(termText), style.FontSize(15))
+					}
+				})
+			})
+		})
+		ui.Show(a.live(func() bool { return bar && a.commandBarOn() }), func() {
+			a.commandBar(s) // disabled, until the shell is there
+		})
 	})
 }
 
 // statusBanner is the bar over the terminal of a session that is not
 // connected, with what went wrong and a button to connect again.
-func (a *App) statusBanner(c *ui.Context, s *Session) {
-	if s.status == statusConnecting && s.term() == nil {
-		return
-	}
-	bg := ui.Hex("#7f1d1d")
-	if s.status == statusConnecting {
-		bg = ui.Hex("#713f12")
-	}
-	ui.Row(c).Background(bg).Padding(6, 10).Gap(10).Children(func() {
-		msg := s.statusText()
-		if s.err != nil {
-			msg = describeError(s.err)
+func (a *App) statusBanner(s *Session) {
+	connecting := func() bool { return s.status == statusConnecting }
+	bg := a.live(func() style.Color {
+		if connecting() {
+			return style.Hex("#713f12")
 		}
-		ui.Text(c, msg).TextColor(ui.Hex("#fef2f2")).Grow(1).MinWidth(0)
-		if s.status != statusConnecting && isAgentError(s.err) && ui.Button(c, locales.AgentSettings()).Clicked() {
-			a.openAgentSettings()
-		}
-		if s.status != statusConnecting && ui.Button(c, locales.Reconnect()).Clicked() {
-			a.reconnect(s)
-		}
+		return style.Hex("#7f1d1d")
+	})
+	ui.Row().Style(style.Background(bg), style.Padding(6, 10), style.Gap(10)).Children(func() {
+		ui.Text(a.live(func() string {
+			if s.err != nil {
+				return describeError(s.err)
+			}
+			return s.statusText()
+		})).Style(style.TextColor(style.Hex("#fef2f2")), style.Grow(1), style.MinWidth(0))
+		ui.Show(a.live(func() bool { return !connecting() && isAgentError(s.err) }), func() {
+			ui.Button(locales.AgentSettings()).OnClick(a.on(a.openAgentSettings))
+		})
+		ui.Show(a.live(func() bool { return !connecting() }), func() {
+			ui.Button(locales.Reconnect()).OnClick(a.on(func() { a.reconnect(s) }))
+		})
 	})
 }

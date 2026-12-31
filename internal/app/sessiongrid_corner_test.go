@@ -21,17 +21,18 @@ func TestSessionGridCornerMarkerKeepsSpaceAndInput(t *testing.T) {
 				first.term().Feed([]byte("first-output\r\n$ "))
 				second.term().Feed([]byte("second-output\r\n$ "))
 				a.active = 0
-				tt := ui.NewTester(a.View, 1440, 900)
+				tt := newTester(t, a.View, 1440, 900)
 				p.tt = tt
 				tt.SetLocale(lang)
 				tt.SetDark(dark)
 				a.setGridLayout(2, 2)
-				tt.Move(700, 400)
-				tt.Frame()
+				tt.MoveTo(pt(700, 400))
+				a.changed()
+				gridFrame(tt)
 				cols, rows := second.term().Size()
 				marker := func(number int) ui.Rect {
 					t.Helper()
-					info, ok := tt.Access(locales.GridCellCorner(number))
+					info, ok := accessNamed(tt, locales.GridCellCorner(number))
 					if !ok {
 						t.Fatalf("cell %d has no permanent marker", number)
 					}
@@ -48,8 +49,9 @@ func TestSessionGridCornerMarkerKeepsSpaceAndInput(t *testing.T) {
 				if _, shown := tt.AccessByRole(ui.RoleButton, locales.GridZoom()); shown {
 					t.Fatal("permanent markers forced the titles to show")
 				}
-				tt.ClickAt(center(marker(2)))
-				tt.Frame()
+				tt.ClickAt(pt(center(marker(2))))
+				a.changed()
+				gridFrame(tt)
 				tt.Type("through-marker")
 				tt.Key(0, ui.KeyEnter)
 				if a.current() != second || secondConn.sent(t, second.term()) != "through-marker\r" || firstConn.sent(t, first.term()) != "" {
@@ -57,7 +59,7 @@ func TestSessionGridCornerMarkerKeepsSpaceAndInput(t *testing.T) {
 				}
 				revealGridHeader(t, tt, 2)
 				corner := marker(2)
-				button, ok := tt.Access(locales.GridReplace() + " " + paneNumber(2))
+				button, ok := accessNamed(tt, locales.GridReplace()+" "+paneNumber(2))
 				if !ok || button.Bounds.X+button.Bounds.W > corner.X {
 					t.Fatalf("the floating title's buttons overlap the corner marker: button=%v found=%v corner=%v hover=%v", button.Bounds, ok, corner, a.grid.headerHover)
 				}
@@ -65,7 +67,8 @@ func TestSessionGridCornerMarkerKeepsSpaceAndInput(t *testing.T) {
 					t.Fatal("showing the title or marker resized the terminal")
 				}
 				a.openFind()
-				tt.Frame()
+				a.changed()
+				gridFrame(tt)
 				corner = marker(2)
 				findLabel := "Find"
 				if lang == "zh-Hans" {
@@ -80,29 +83,34 @@ func TestSessionGridCornerMarkerKeepsSpaceAndInput(t *testing.T) {
 					t.Fatal("moving the search bar lost its input focus")
 				}
 				tt.Key(0, ui.KeyEscape)
-				tt.Frame()
+				a.changed()
+				gridFrame(tt)
 				a.grid.titles = true
-				tt.Frame()
+				a.changed()
+				gridFrame(tt)
 				marker(2)
 				pinnedCols, pinnedRows := second.term().Size()
 				if pinnedCols != cols || pinnedRows >= rows {
 					t.Fatal("only explicit pinned titles should reserve terminal height")
 				}
 				a.grid.titles = false
-				tt.Move(700, 400)
-				tt.Frame()
+				tt.MoveTo(pt(700, 400))
+				a.changed()
+				gridFrame(tt)
 				if c, r := second.term().Size(); c != cols || r != rows {
 					t.Fatal("unpinning titles did not restore the original terminal space")
 				}
 				a.zoomGridCell(1)
-				tt.Frame()
+				a.changed()
+				gridFrame(tt)
 				marker(2)
-				if _, ok := tt.Access(locales.GridCellCorner(1)); ok {
+				if _, ok := accessNamed(tt, locales.GridCellCorner(1)); ok {
 					t.Fatal("zoomed view shows an unrelated cell's marker")
 				}
 				a.exitSessionGrid()
-				tt.Frame()
-				if _, ok := tt.Access(locales.GridCellCorner(2)); ok {
+				a.changed()
+				gridFrame(tt)
+				if _, ok := accessNamed(tt, locales.GridCellCorner(2)); ok {
 					t.Fatal("the grid marker remained after exiting the grid")
 				}
 			})

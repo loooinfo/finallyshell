@@ -17,7 +17,9 @@ import (
 	"finallyshell/locales"
 
 	"github.com/egoist/mygo/plugins/terminal"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/egoist/mygo/ui/editor"
 	"github.com/pkg/sftp"
 	"golang.org/x/crypto/ssh"
 )
@@ -78,7 +80,9 @@ type Session struct {
 	// panelTitle is the title a panel row's window was last given, and
 	// panelScroll how far its tabs are scrolled sideways.
 	panelTitle  string
-	panelScroll ui.ScrollState
+	panelScroll *ui.ScrollState
+	// cmdCode is the command editor in its panel window (cmdeditor.go).
+	cmdCode *editor.State
 
 	// panelMax shows the session's bottom panel in place of its terminal
 	// in the main window (paneltab.go): never saved.
@@ -99,7 +103,7 @@ func (e *stepError) Error() string { return e.step + ": " + e.err.Error() }
 func (e *stepError) Unwrap() error { return e.err }
 
 func newSession(h *config.Host) *Session {
-	s := &Session{ID: nextSessionID.Add(1), Host: h, start: startState{row: -1}}
+	s := &Session{ID: nextSessionID.Add(1), Host: h, start: newStartState()}
 	s.files.init()
 	return s
 }
@@ -366,9 +370,13 @@ func (a *App) openPaneShell(ctx context.Context, s *Session, p *pane, client *ss
 	topts.Conn = conn
 	keys := keySequences(spec.bs, spec.del, func() *terminal.Terminal { return p.term })
 	topts.OnKey = func(mods ui.Modifiers, key ui.Key) bool {
+		if a.terminalKey(s, mods, key) {
+			return true
+		}
 		p.shellKey(mods, key) // for the file panel to follow a cd, and the tab its agent
 		return keys != nil && keys(mods, key)
 	}
+	a.paneOptions(p, &topts)
 	topts.OnExit = func(int) { a.post(func() { a.paneExited(s, p) }) }
 	term, err := terminal.New(topts)
 	if err != nil {
@@ -389,9 +397,8 @@ func (a *App) openPaneShell(ctx context.Context, s *Session, p *pane, client *ss
 const keepAliveTimeout = 15
 
 // keepAlive is the keepalive of a new connection, as the settings have
-// it: every interval, giving up on a connection after three answers in
-// a row have not come. It reads the settings, so it runs on the UI
-// thread.
+// it. Three consecutive timeouts with no incoming data end the connection.
+// It reads the settings on the UI thread.
 func (a *App) keepAlive() sshx.KeepAliveConfig {
 	n := a.settings.KeepAliveInterval()
 	if n == 0 {
@@ -486,16 +493,16 @@ func (s *Session) stopConnection(keepDisplay bool) {
 	}
 }
 
-func (s *Session) statusColor(t *ui.Theme) ui.Color {
+func (s *Session) statusColor() style.Color {
 	switch s.status {
 	case statusConnected:
-		return t.Success
+		return style.Palette.Success
 	case statusConnecting:
-		return t.Warning
+		return style.Palette.Warning
 	case statusFailed:
-		return t.Danger
+		return style.Palette.Danger
 	}
-	return t.TextMuted
+	return style.Palette.TextMuted
 }
 
 // statusText is a short word for the session's state.

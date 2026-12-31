@@ -10,6 +10,7 @@ import (
 	"finallyshell/internal/widgets"
 	"finallyshell/locales"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -34,7 +35,8 @@ type sessionGrid struct {
 	headerHover      [8]bool
 	headerMenu       [8]bool
 	headerDrag       *Session
-	after            func() // structural changes run after the cells have been built
+	headerBox        [8]ui.Element
+	headerTrack      [8]func(ui.Point)
 }
 
 func (g *sessionGrid) enabled() bool { return len(g.cells) > 1 }
@@ -186,7 +188,6 @@ func (a *App) syncGridSelection() {
 		return
 	}
 	g.selected = cur
-	g.refocus = false
 	if slot := g.slot(cur); slot >= 0 {
 		page, index := slot/len(g.cells), slot%len(g.cells)
 		if page != g.page {
@@ -225,7 +226,7 @@ func (a *App) focusGridCell(index int, keyboard bool) {
 			a.followShellDir(s)
 		}
 	}
-	a.redraw()
+	a.changed()
 }
 
 // Placing a session already in the grid swaps its old cell with the target.
@@ -303,7 +304,7 @@ func (a *App) removeGridSlot(slot int) {
 		}
 		a.focusGridCell(index, true)
 	}
-	a.redraw()
+	a.changed()
 }
 
 func (a *App) forgetGridSession(s *Session) {
@@ -316,6 +317,7 @@ func (a *App) zoomGridCell(index int) {
 	if index < 0 || index >= len(a.grid.cells) || a.grid.cells[index] == nil {
 		return
 	}
+	a.grid.headerMenu = [8]bool{}
 	zoom := !a.grid.zoomed || a.grid.focus != index
 	a.focusGridCell(index, true)
 	a.grid.zoomed = zoom
@@ -408,43 +410,19 @@ func (a *App) gridLayoutItems(m *ui.Menu) {
 		rows, cols int
 		label      func() string
 	}{
-		{1, 2, locales.GridHorizontal}, {2, 1, locales.GridVertical},
-		{2, 2, locales.GridFour}, {2, 3, locales.GridSix}, {2, 4, locales.GridEight},
+		{1, 2, locales.GridHorizontal}, {2, 1, locales.GridVertical}, {2, 2, locales.GridFour}, {2, 3, locales.GridSix}, {2, 4, locales.GridEight},
 	} {
-		if m.Item(layout.label()).Checked(a.grid.rows == layout.rows && a.grid.cols == layout.cols && !a.grid.peek).Chosen() {
-			a.grid.after = func() { a.setGridLayout(layout.rows, layout.cols) }
-		}
+		m.Item(layout.label()).Checked(a.grid.rows == layout.rows && a.grid.cols == layout.cols && !a.grid.peek).OnClick(a.on(func() { a.setGridLayout(layout.rows, layout.cols) }))
 	}
 	if a.grid.pageCount() > 1 {
 		m.Separator()
-		if m.Item(locales.GridPreviousPage()).Disabled(a.grid.page == 0).Chosen() {
-			a.grid.after = func() { a.changeGridPage(a.grid.page - 1) }
-		}
-		if m.Item(locales.GridNextPage()).Disabled(a.grid.page == a.grid.pageCount()-1).Chosen() {
-			a.grid.after = func() { a.changeGridPage(a.grid.page + 1) }
-		}
+		m.Item(locales.GridPreviousPage()).Disabled(a.grid.page == 0).OnClick(a.on(func() { a.changeGridPage(a.grid.page - 1) }))
+		m.Item(locales.GridNextPage()).Disabled(a.grid.page == a.grid.pageCount()-1).OnClick(a.on(func() { a.changeGridPage(a.grid.page + 1) }))
 	}
 	m.Separator()
-	if m.Item(locales.GridExit()).Disabled(!a.grid.enabled()).Chosen() {
-		a.grid.after = a.exitSessionGrid
-	}
+	m.Item(locales.GridExit()).Disabled(!a.grid.enabled()).OnClick(a.on(a.exitSessionGrid))
 }
-
-func (a *App) finishGridAction() {
-	if later := a.grid.after; later != nil {
-		a.grid.after = nil
-		later()
-	}
-}
-
-func (a *App) gridLayoutMenu(m *ui.Menu) {
-	m.Submenu(locales.GridTitle(), a.gridLayoutItems)
-	// Session list menus finish structural work after their rows are built.
-	if a.grid.after != nil {
-		a.afterList = a.finishGridAction
-	}
-}
-
+func (a *App) gridLayoutMenu(m *ui.Menu) { m.Submenu(locales.GridTitle(), a.gridLayoutItems) }
 func (a *App) gridSessionMenu(m *ui.Menu, s *Session) {
 	a.gridLayoutMenu(m)
 	if !a.grid.enabled() {
@@ -452,27 +430,18 @@ func (a *App) gridSessionMenu(m *ui.Menu, s *Session) {
 	}
 	m.Submenu(locales.GridAdd(), func(m *ui.Menu) {
 		for index := range a.grid.cells {
-			if m.Item(locales.GridCell(index + 1)).ID(paneNumber(index)).Chosen() {
-				a.afterList = func() { a.putGridSession(index, s) }
-			}
+			m.Item(locales.GridCell(index + 1)).ID(paneNumber(index)).OnClick(a.on(func() { a.putGridSession(index, s) }))
 		}
 	})
-	if slot := a.grid.slot(s); slot >= 0 && m.Item(locales.GridRemove()).Chosen() {
-		a.afterList = func() { a.removeGridSlot(slot) }
+	if slot := a.grid.slot(s); slot >= 0 {
+		m.Item(locales.GridRemove()).OnClick(a.on(func() { a.removeGridSlot(slot) }))
 	}
 }
-
-func (a *App) gridButton(c *ui.Context) {
-	b := ui.Button(c, "").Label(locales.GridTitle()).Tooltip(locales.GridTitle()).Shrink(0)
-	b.Children(func() { ui.Icon(c, icons.Get("layout-grid")).FontSize(13) })
-	b.PopoverMenuButton(a.gridLayoutItems, ui.PopoverMenuButtonOptions{At: ui.AnchorTopEnd, Self: ui.AnchorBottomEnd})
-	if a.grid.after != nil {
-		c.Invalidate()
-	}
+func (a *App) gridButton() {
+	b := ui.Button("").Label(locales.GridTitle()).Tooltip(locales.GridTitle()).Style(style.NoShrink(true))
+	b.Children(func() { ui.Icon(icons.Get("layout-grid")).Style(style.FontSize(13)) })
+	b.PopoverMenuButton(a.gridLayoutItems, ui.PopoverMenuButtonOptions{Placement: ui.Placement{Side: ui.SideTop, Align: style.End}})
 }
-
-// Show the cell number directly, rather than a dense grid glyph that
-// becomes unreadable at the small size of a session row.
 func (a *App) gridSessionLocation(slot int) (label, hint string) {
 	index := slot % len(a.grid.cells)
 	if a.grid.pageCount() > 1 {
@@ -481,177 +450,175 @@ func (a *App) gridSessionLocation(slot int) (label, hint string) {
 	}
 	return locales.GridCellBadge(index + 1), locales.GridInCell(index + 1)
 }
-
-func (a *App) gridSessionBadge(c *ui.Context, slot int, active bool) {
-	fg, bg := theme.Accent, theme.Accent.Alpha(0.12)
-	if active {
-		fg, bg = theme.AccentText, theme.AccentText.Alpha(0.22)
+func (a *App) gridSessionBadge(slot int, active func() bool) {
+	fg := func() style.Color {
+		if active() {
+			return style.Palette.AccentText
+		}
+		return style.Palette.Accent
+	}
+	bg := func() style.Color {
+		if active() {
+			return style.Palette.AccentText.Alpha(0.22)
+		}
+		return style.Palette.Accent.Alpha(0.12)
 	}
 	label, hint := a.gridSessionLocation(slot)
-	ui.Text(c.Key("grid-badge"), label).SingleLine().Bold().FontSize(10.5).
-		Padding(1, 5).Radius(5).Background(bg).BorderWidth(1).BorderColor(fg.Alpha(0.25)).TextColor(fg).
-		Shrink(0).Label(hint).Tooltip(hint)
+	ui.Text(label).Style(style.SingleLine(true), style.FontWeight(style.Bold), style.FontSize(10.5), style.Padding(1, 5), style.Radius(5), style.Background(bg), style.BorderWidth(1), style.BorderColor(func() style.Color { return fg().Alpha(0.25) }), style.TextColor(fg), style.NoShrink(true)).Label(hint).Tooltip(hint)
 }
-
-func (a *App) gridArea(c *ui.Context) {
+func (a *App) gridArea() {
 	g := &a.grid
-	defer a.finishGridAction()
-	if g.shown() && a.moving != nil {
-		visible := false
-		for i, s := range g.cells {
-			if s != nil && s.panes.has(a.moving) && (!g.zoomed || i == g.focus) {
-				visible = true
+	a.follow(func() {
+		if g.shown() && a.moving != nil {
+			visible := false
+			for i, s := range g.cells {
+				if s != nil && s.panes.has(a.moving) && (!g.zoomed || i == g.focus) {
+					visible = true
+				}
 			}
-		}
-		if !visible {
-			a.moving = nil
-		}
-	}
-	ui.Column(c.Key("session-grid")).Fill().MinWidth(0).MinHeight(0).Children(func() {
-		a.gridToolbar(c)
-		if g.peek {
-			a.sessionTerminal(c.Key("single"), a.current(), true)
-			return
-		}
-		ui.Column(c.Key("grid-cells")).Grow(1).MinHeight(0).Children(func() {
-			if g.zoomed && g.cells[g.focus] != nil {
-				a.sessionGridCell(c, g.focus)
-				return
+			if !visible {
+				a.moving = nil
+				a.changed()
 			}
-			a.sessionGridRows(c, 0)
-		})
-		if a.commandBarOn() {
-			a.commandBar(c.Key("grid-command-bar"), a.current())
 		}
 	})
+	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.MinWidth(0), style.MinHeight(0)).Children(func() {
+		a.gridToolbar()
+		ui.Show(a.live(func() bool { return g.peek }), func() {
+			a.showing(a.current, func(s *Session) {
+				if s == nil || s.isNewTab() {
+					a.startPage(s)
+				} else {
+					a.sessionTerminal(s, true)
+				}
+			})
+		}, func() {
+			ui.Column().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill)).Children(func() {
+				type arrangement struct{ rows, cols, page, zoom int }
+				ui.DynamicOn(a.live(func() arrangement {
+					zoom := -1
+					if g.zoomed && g.cells[g.focus] != nil {
+						zoom = g.focus
+					}
+					return arrangement{g.rows, g.cols, g.page, zoom}
+				}), func(at arrangement) {
+					if at.zoom >= 0 {
+						a.sessionGridCell(at.zoom)
+					} else {
+						a.sessionGridRows(0)
+					}
+				})
+			})
+			ui.Show(a.live(a.commandBarOn), func() { a.showing(a.current, a.commandBar) })
+		})
+	})
 }
-
-func (a *App) gridToolbar(c *ui.Context) {
+func (a *App) gridToolbar() {
 	g := &a.grid
-	row := ui.Row(c.Key("grid-toolbar")).Gap(6).Padding(4, 6).AlignItems(ui.Center).Background(theme.Surface).Shrink(0)
-	compact := row.Bounds().W < 780
-	button := func(label, icon string) ui.Element {
-		text := label
-		if compact {
-			text = ""
-		}
-		b := ui.Button(c, text).Label(label).Tooltip(label).Shrink(0)
-		if compact {
-			b.Padding(3, 5).Children(func() { ui.Icon(c, icons.Get(icon)).FontSize(15) })
-		}
+	row := ui.Row().Style(style.Gap(6), style.Padding(4, 6), style.Align(style.Center), style.Background(style.Palette.Surface), style.NoShrink(true))
+	compact := func() bool { return row.Size().Get().Width < 780 }
+	button := func(label func() string, icon func() string) ui.Element {
+		b := ui.Button(func() string {
+			if compact() {
+				return ""
+			}
+			return label()
+		}).Label(label).Tooltip(label).Style(style.NoShrink(true))
+		b.Children(func() {
+			ui.Show(compact, func() { ui.Icon(func() *ui.SVG { return icons.Get(icon()) }).Style(style.FontSize(15)) })
+		})
 		return b
 	}
 	row.Children(func() {
-		b := ui.Button(c, locales.GridTitle()).Shrink(0)
+		b := ui.Button(locales.GridTitle()).Style(style.NoShrink(true))
 		b.PopoverMenuButton(a.gridLayoutItems, ui.PopoverMenuButtonOptions{})
-		ui.Text(c, strconv.Itoa(g.rows)+" × "+strconv.Itoa(g.cols)).TextColor(theme.TextMuted).FontSize(11).Shrink(0)
-		if g.pageCount() > 1 {
-			if button(locales.GridPreviousPage(), "chevron-left").Disabled(g.page == 0).Clicked() {
-				g.after = func() { a.changeGridPage(g.page - 1) }
+		ui.Text(a.live(func() string { return strconv.Itoa(g.rows) + " × " + strconv.Itoa(g.cols) })).Style(style.TextColor(style.Palette.TextMuted), style.FontSize(11), style.NoShrink(true))
+		ui.Show(a.live(func() bool { return g.pageCount() > 1 }), func() {
+			button(locales.GridPreviousPage, func() string { return "chevron-left" }).Disabled(a.live(func() bool { return g.page == 0 })).OnClick(a.on(func() { a.changeGridPage(g.page - 1) }))
+			ui.Text(a.live(func() string { return locales.GridPage(g.page+1, g.pageCount()) })).Style(style.SingleLine(true), style.TextColor(style.Palette.TextMuted), style.FontSize(11), style.NoShrink(true))
+			button(locales.GridNextPage, func() string { return "chevron-right" }).Disabled(a.live(func() bool { return g.page == g.pageCount()-1 })).OnClick(a.on(func() { a.changeGridPage(g.page + 1) }))
+		})
+		ui.Show(a.live(func() bool { return g.peek }), func() {
+			ui.Button(locales.GridReturn()).Style(style.NoShrink(true)).OnClick(a.on(func() { a.focusGridCell(g.focus, true) }))
+		}, func() {
+			a.gridIcon("rotate-cw", locales.GridRotate(), func() { a.setGridLayout(g.cols, g.rows) })
+			a.gridIcon("columns-2", locales.GridEqualize(), g.equalize)
+		})
+		ui.Text(a.live(func() string {
+			label := locales.GridHint()
+			if s := a.current(); s != nil && !s.isNewTab() {
+				label = locales.GridCommandTarget(s.label())
+				if g.shown() {
+					label = locales.GridCell(g.focus+1) + " · " + label
+				}
 			}
-			ui.Text(c, locales.GridPage(g.page+1, g.pageCount())).SingleLine().TextColor(theme.TextMuted).FontSize(11).Shrink(0)
-			if button(locales.GridNextPage(), "chevron-right").Disabled(g.page == g.pageCount()-1).Clicked() {
-				g.after = func() { a.changeGridPage(g.page + 1) }
+			if g.shown() && g.commandScope != gridSendCurrent {
+				label = a.gridCommandScopeLabel()
 			}
-		}
-		if g.peek {
-			if ui.Button(c, locales.GridReturn()).Shrink(0).Clicked() {
-				g.after = func() { a.focusGridCell(g.focus, true) }
+			return label
+		})).Style(style.SingleLine(true), style.Ellipsis("…"), style.Grow(1), style.MinWidth(0), style.FontSize(11), style.TextColor(style.Palette.TextMuted)).Tooltip(locales.GridHint())
+		ui.Show(a.live(func() bool { s := a.current(); return s != nil && s.localElevated }), func() { adminBadge(func() bool { return false }) })
+		button(a.live(func() string {
+			if g.concentrated {
+				return locales.GridShowPanels()
 			}
-		} else {
-			a.gridIcon(c, "rotate-cw", locales.GridRotate(), func() { a.setGridLayout(g.cols, g.rows) })
-			a.gridIcon(c, "columns-2", locales.GridEqualize(), g.equalize)
-		}
-		label := locales.GridHint()
-		if s := a.current(); s != nil && !s.isNewTab() {
-			label = locales.GridCommandTarget(s.label())
-			if g.shown() {
-				label = locales.GridCell(g.focus+1) + " · " + label
+			return locales.GridFocusMode()
+		}), a.live(func() string {
+			if g.concentrated {
+				return "minimize-2"
 			}
-		}
-		if g.shown() && g.commandScope != gridSendCurrent {
-			label = a.gridCommandScopeLabel()
-		}
-		ui.Text(c, label).SingleLine().Ellipsis("…").Grow(1).MinWidth(0).FontSize(11).TextColor(theme.TextMuted).Tooltip(locales.GridHint())
-		if s := a.current(); s != nil && s.localElevated {
-			adminBadge(c, false)
-		}
-		focusLabel := locales.GridFocusMode()
-		focusIcon := "maximize-2"
-		if g.concentrated {
-			focusLabel = locales.GridShowPanels()
-			focusIcon = "minimize-2"
-		}
-		if button(focusLabel, focusIcon).Clicked() {
-			g.concentrated = !g.concentrated
-			a.redraw()
-		}
-		more := ui.Button(c, "").Label(locales.GridSettings()).Tooltip(locales.GridSettings()).Shrink(0)
-		more.Children(func() { ui.Icon(c, icons.Get("settings")).FontSize(15) })
+			return "maximize-2"
+		})).OnClick(a.on(func() { g.concentrated = !g.concentrated }))
+		more := ui.Button("").Label(locales.GridSettings()).Tooltip(locales.GridSettings()).Style(style.NoShrink(true))
+		more.Children(func() { ui.Icon(icons.Get("settings")).Style(style.FontSize(15)) })
 		more.PopoverMenuButton(func(m *ui.Menu) {
 			if g.shown() {
 				m.Submenu(locales.GridCell(g.focus+1), func(m *ui.Menu) { a.gridCellMenu(m, g.focus) })
 			}
-			if m.Item(locales.GridPinTitles()).Checked(g.titles).Chosen() {
-				g.after = func() { g.titles = !g.titles; a.redraw() }
-			}
+			m.Item(locales.GridPinTitles()).Checked(g.titles).OnClick(a.on(func() { g.titles = !g.titles }))
 			m.Separator()
-			if s := a.current(); m.Item(locales.GridSingle()).Disabled(s == nil || s.isNewTab()).Chosen() {
-				g.after = func() { g.peek = true }
-			}
-			if m.Item(locales.GridExit()).Chosen() {
-				g.after = a.exitSessionGrid
-			}
+			s := a.current()
+			m.Item(locales.GridSingle()).Disabled(s == nil || s.isNewTab()).OnClick(a.on(func() { g.peek = true }))
+			m.Item(locales.GridExit()).OnClick(a.on(a.exitSessionGrid))
 		}, ui.PopoverMenuButtonOptions{})
 	})
 }
-
 func (a *App) exitSessionGrid() {
 	cells := a.grid.slots
 	a.grid = sessionGrid{}
 	for _, s := range cells {
 		a.discardGridPlaceholder(s)
 	}
-	a.redraw()
+	a.changed()
 }
-
-func (a *App) gridIcon(c *ui.Context, icon, label string, action func()) {
-	b := ui.Button(c, "").Label(label).Tooltip(label).Padding(3, 5).Shrink(0)
-	b.Children(func() { ui.Icon(c, icons.Get(icon)).FontSize(13) })
-	if b.Clicked() {
-		a.grid.after = action
-	}
+func (a *App) gridIcon(icon, label string, action func()) {
+	b := ui.Button("").Label(label).Tooltip(label).Style(style.Padding(3, 5), style.NoShrink(true))
+	b.Children(func() { ui.Icon(icons.Get(icon)).Style(style.FontSize(13)) })
+	b.OnClick(a.on(action))
 }
-
-func (a *App) sessionGridRows(c *ui.Context, row int) {
+func (a *App) sessionGridRows(row int) {
 	if row == a.grid.rows-1 {
-		a.sessionGridCols(c.Key(row), row, 0)
+		a.sessionGridCols(row, 0)
 		return
 	}
-	pct := &a.grid.rowSize[row]
-	el := ui.SplitVerticalPercent(c.Key(row), pct, func() { a.sessionGridCols(c.Key("row"), row, 0) }, func() { a.sessionGridRows(c.Key("tail"), row+1) }).SplitReset(100 / float32(a.grid.rows-row)).Fill()
-	a.clampGridSplit(el, pct, true, a.grid.rows-row)
+	a.gridSplit(&a.grid.rowSize[row], true, a.grid.rows-row, func() { a.sessionGridCols(row, 0) }, func() { a.sessionGridRows(row + 1) })
 }
-
-func (a *App) sessionGridCols(c *ui.Context, row, col int) {
+func (a *App) sessionGridCols(row, col int) {
 	if col == a.grid.cols-1 {
-		a.sessionGridCell(c.Key(col), row*a.grid.cols+col)
+		a.sessionGridCell(row*a.grid.cols + col)
 		return
 	}
-	pct := &a.grid.colSize[col]
-	el := ui.SplitPercent(c.Key(col), pct, func() { a.sessionGridCell(c.Key("cell"), row*a.grid.cols+col) }, func() { a.sessionGridCols(c.Key("tail"), row, col+1) }).SplitReset(100 / float32(a.grid.cols-col)).Fill()
-	a.clampGridSplit(el, pct, false, a.grid.cols-col)
+	a.gridSplit(&a.grid.colSize[col], false, a.grid.cols-col, func() { a.sessionGridCell(row*a.grid.cols + col) }, func() { a.sessionGridCols(row, col+1) })
 }
-
-func (a *App) clampGridSplit(el ui.Element, pct *float32, vertical bool, remaining int) {
-	room, minimum := el.Bounds().W-1, float32(140)
-	if vertical {
-		room, minimum = el.Bounds().H-1, 90
-	}
-	minimum = min(minimum, max(0, room/float32(remaining)))
-	clampSplit(el, pct, splitLimits{first: minimum, second: minimum * float32(remaining-1), vertical: vertical, percent: true})
+func (a *App) gridSplit(pct *float32, vertical bool, remaining int, first, second func()) {
+	a.split(splitDivider{shown: func() float32 { return *pct }, set: func(v float32) { *pct = v }, reset: 100 / float32(remaining), kept: true, limits: func() splitLimits {
+		minimum := float32(180)
+		if vertical {
+			minimum = 120
+		}
+		return splitLimits{first: minimum, second: minimum * float32(remaining-1), vertical: vertical, percent: true}
+	}}, first, second)
 }
-
 func (a *App) gridChooseMenu(m *ui.Menu, index int) {
 	m.MaxWidth(360)
 	m.Submenu(locales.GridExisting(), func(m *ui.Menu) {
@@ -662,51 +629,32 @@ func (a *App) gridChooseMenu(m *ui.Menu, index int) {
 			}
 			n++
 			name := s.label() + " · " + s.target()
-			label, slot := name, a.grid.slot(s)
+			slot := a.grid.slot(s)
+			label := name
 			if slot >= 0 {
-				// Keep a readable label for accessibility and native menus too.
 				badge, _ := a.gridSessionLocation(slot)
 				label = badge + " · " + name
 			}
-			item := m.Item(label).ID(paneNumber(int(s.ID))).Checked(a.grid.cells[index] == s)
-			if slot >= 0 {
-				item.Content(func(x ui.MenuItemContent) {
-					ui.Row(x.Context).FillWidth().MinWidth(0).Gap(8).AlignItems(ui.Center).Children(func() {
-						a.gridSessionBadge(x.Context, slot, x.Highlighted)
-						ui.Text(x.Context, name).SingleLine().Ellipsis("…").Grow(1).MinWidth(0).TextColor(x.Text)
-					})
-				})
-			}
-			if item.Chosen() {
-				a.grid.after = func() { a.putGridSession(index, s) }
-			}
+			m.Item(label).ID(paneNumber(int(s.ID))).Checked(a.grid.cells[index] == s).OnClick(a.on(func() { a.putGridSession(index, s) }))
 		}
 		if n == 0 {
 			m.Item(locales.GridNoSessions()).Disabled(true)
 		}
 	})
-	m.Submenu(locales.GridNewConnection(), func(m *ui.Menu) {
-		a.gridHostMenu(m, index, "")
-	})
+	m.Submenu(locales.GridNewConnection(), func(m *ui.Menu) { a.gridHostMenu(m, index, "") })
 }
-
-// Use the same folder normalization and ordering as the connection manager:
-// nested folders stay nested, deleted hosts are absent and orphans stay reachable.
 func (a *App) gridHostMenu(m *ui.Menu, index int, parent string) {
 	folders, hosts := a.hosts.Subfolders(parent), a.hosts.HostsIn(parent)
 	for _, f := range folders {
 		m.Submenu(f.Name, func(m *ui.Menu) { a.gridHostMenu(m, index, f.ID) }).ID("grid-folder-" + f.ID)
 	}
 	for _, h := range hosts {
-		if m.Item(h.Title() + " · " + h.Target()).ID("grid-host-" + h.ID).Chosen() {
-			a.grid.after = func() { a.openGridHost(index, h) }
-		}
+		m.Item(h.Title() + " · " + h.Target()).ID("grid-host-" + h.ID).OnClick(a.on(func() { a.openGridHost(index, h) }))
 	}
 	if len(folders)+len(hosts) == 0 {
 		m.Item(locales.GridNoSavedHosts()).Disabled(true)
 	}
 }
-
 func (a *App) gridCellMenu(m *ui.Menu, index int) {
 	a.gridChooseMenu(m, index)
 	m.Separator()
@@ -715,12 +663,8 @@ func (a *App) gridCellMenu(m *ui.Menu, index int) {
 	if a.grid.zoomed && a.grid.focus == index {
 		zoom = locales.GridRestore()
 	}
-	if m.Item(zoom).Disabled(s == nil || s.isNewTab()).Chosen() {
-		a.grid.after = func() { a.zoomGridCell(index) }
-	}
-	if m.Item(locales.GridRemove()).Disabled(s == nil).Chosen() {
-		a.grid.after = func() { a.removeGridCell(index) }
-	}
+	m.Item(zoom).Disabled(s == nil || s.isNewTab()).OnClick(a.on(func() { a.zoomGridCell(index) }))
+	m.Item(locales.GridRemove()).Disabled(s == nil).OnClick(a.on(func() { a.removeGridCell(index) }))
 }
 
 const (
@@ -730,150 +674,180 @@ const (
 	gridCornerInset  = 6
 )
 
-func (a *App) sessionGridCell(c *ui.Context, index int) {
+func (a *App) sessionGridCell(index int) {
+	a.showing(func() *Session { return at(a.grid.cells, index) }, func(s *Session) { a.gridCellView(index, s) })
+}
+func (a *App) gridCellView(index int, s *Session) {
 	g := &a.grid
-	s := g.cells[index]
-	box := ui.Column(c.Key("grid-cell-" + paneNumber(index))).Fill().MinWidth(0).MinHeight(0).Background(a.termColors().Background).Label(locales.GridCell(index + 1)).Role(ui.RoleGroup)
+	box := ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.MinWidth(0), style.MinHeight(0), style.Background(a.live(func() style.Color { return a.termColors().Background }))).Label(locales.GridCell(index + 1)).Role(ui.RoleGroup)
 	if s == nil || s.term() == nil {
 		box.TabStop(false).FocusRing(false)
 	}
-	if g.focus == index && g.refocus {
-		g.refocus = false
-		if s != nil && s.term() != nil {
-			s.panes.refocus = true
-		} else {
-			box.Focus()
+	a.follow(func() {
+		if g.focus == index && g.refocus {
+			g.refocus = false
+			if s != nil && s.term() != nil {
+				s.panes.refocus = true
+				a.changed()
+			} else {
+				box.Focus()
+			}
 		}
-	}
+	})
 	box.ObserveInput(func(ev ui.InputEvent) {
 		if ev.Kind == ui.InputPointerDown && ev.Button == 0 {
 			a.focusGridCell(index, false)
 		}
 	})
-	if d, ok := ui.Drop[sessionDrag](box); ok && d.s != nil && !d.s.isNewTab() {
-		g.after = func() { a.putGridSession(index, d.s) }
-	}
-	_, over := ui.DragOver[sessionDrag](box)
-	px, py, hover := box.PointerPosition()
-	// Enter at the upper corners, keeping the middle available for the
-	// session's own pane grip. Once revealed, the whole title can be used.
-	corner := px < 24 || px > box.Bounds().W-24
-	g.headerHover[index] = hover && py < gridHeaderHeight && (g.headerHover[index] || py < 12 && corner)
-	fixed := g.titles || s == nil || s.isNewTab()
-	compact := box.Bounds().W < 240
-	show := fixed || g.headerHover[index] || g.headerMenu[index] || s != nil && g.headerDrag == s
-	if s != nil && a.current() == s && s.pane() != nil && s.pane().find.open && !fixed && !g.headerMenu[index] {
-		show = false // leave the find bar and its input unobstructed
-	}
-	box.DrawOver(func(p *ui.Painter, r ui.Rect) {
-		if g.focus == index || over {
-			p.Stroke(ui.Rect{X: r.X + 1, Y: r.Y + 1, W: r.W - 2, H: r.H - 2}, theme.Accent, 0, 2)
+	over := ui.NewSignal(false)
+	box.OnDragOver(func(_ sessionDrag, on bool) { over.Set(on) }).OnDrop(func(d sessionDrag, _ ui.Point) {
+		over.Set(false)
+		if d.s != nil && !d.s.isNewTab() {
+			a.putGridSession(index, d.s)
+			a.changed()
 		}
 	})
-	box.Children(func() {
-		if fixed {
-			a.gridCellHeader(c.Key("header"), index, false, compact)
+	hover := a.bound(&g.headerHover[index])
+	track := func(x, y float32) {
+		corner := x < 24 || x > box.Bounds().W-24
+		on := y < gridHeaderHeight && (hover.Peek() || y < 12 && corner)
+		hover.Set(on)
+	}
+	g.headerBox[index] = box
+	g.headerTrack[index] = func(at ui.Point) {
+		x, y, _ := box.WindowToLocal(at.X, at.Y)
+		track(x, y)
+	}
+	ui.OnCleanup(func() {
+		if g.headerBox[index] == box {
+			g.headerTrack[index] = nil
+			g.headerBox[index] = ui.Element{}
 		}
-		ui.Column(c.Key("content")).Grow(1).MinHeight(0).FillWidth().Children(func() {
+	})
+	box.OnHover(func(on bool) {
+		if !on {
+			hover.Set(false)
+			g.headerHover[index] = false
+		}
+	}).OnPointerMove(track)
+	fixed := a.live(func() bool { return g.titles || s == nil || s.isNewTab() })
+	compact := func() bool { return box.Size().Get().Width < 240 }
+	menu := a.bound(&g.headerMenu[index])
+	show := a.live(func() bool {
+		if s != nil && a.current() == s && s.pane() != nil && s.pane().find.open && !fixed() && !menu.Get() {
+			return false
+		}
+		return hover.Get() || menu.Get() || s != nil && g.headerDrag == s
+	})
+	box.DrawOver(func(p *ui.Painter, r ui.Rect) {
+		if g.focus == index || over.Peek() {
+			p.Border(ui.Rect{X: r.X + 1, Y: r.Y + 1, W: r.W - 2, H: r.H - 2}, style.Palette.Accent, 2, 0)
+		}
+	})
+	a.repaint(box)
+	ui.Watch(over.Get, func(bool, bool) { box.Repaint() })
+	box.Children(func() {
+		ui.Show(fixed, func() { a.gridCellHeader(index, s, false, compact, menu) })
+		ui.Column().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill)).Children(func() {
 			if s == nil {
-				ui.Column(c.Key("empty-cell")).Grow(1).MinHeight(0).Center().Gap(8).Children(func() {
-					ui.Text(c, locales.GridEmpty()).TextColor(a.termColors().Foreground.Alpha(0.65)).FontSize(13)
-					ui.Text(c, locales.GridEmptyNote()).SingleLine().Ellipsis("…").MinWidth(0).FontSize(10).TextColor(a.termColors().Foreground.Alpha(0.5))
-					b := ui.Button(c, locales.GridChoose()).Label(locales.GridChoose() + " " + paneNumber(index+1))
+				ui.Column().Style(style.Grow(1), style.MinHeight(0), style.Align(style.Center), style.Justify(style.Center), style.Gap(8)).Children(func() {
+					ui.Text(locales.GridEmpty()).Style(style.TextColor(a.live(func() style.Color { return a.termColors().Foreground.Alpha(0.65) })), style.FontSize(13))
+					ui.Text(locales.GridEmptyNote()).Style(style.SingleLine(true), style.Ellipsis("…"), style.MinWidth(0), style.FontSize(10), style.TextColor(a.live(func() style.Color { return a.termColors().Foreground.Alpha(0.5) })))
+					b := ui.Button(locales.GridChoose()).Label(locales.GridChoose() + " " + paneNumber(index+1))
 					b.PopoverMenuButton(func(m *ui.Menu) { a.gridChooseMenu(m, index) }, ui.PopoverMenuButtonOptions{})
 				})
-			} else if s.isNewTab() {
-				ui.Column(c).Grow(1).Center().Children(func() { widgets.Muted(c, locales.GridPending()) })
 			} else {
-				a.sessionTerminal(c.Key(s.ID), s, false)
+				ui.Show(a.live(s.isNewTab), func() {
+					ui.Column().Style(style.Grow(1), style.Align(style.Center), style.Justify(style.Center)).Children(func() { widgets.Muted(locales.GridPending()) })
+				}, func() { a.sessionTerminal(s, false) })
 			}
 		})
-		if !fixed && show {
-			a.gridCellHeader(c.Key("header"), index, true, compact)
-		}
-		a.gridCellCorner(c.Key("corner"), index)
+		ui.Show(func() bool { return !fixed() && show() }, func() { a.gridCellHeader(index, s, true, compact, menu) })
+		a.gridCellCorner(index)
 	})
 }
-
-// A permanent marker overlays the cell, so hidden titles do not make
-// cells hard to identify. It takes no pointer input or terminal space.
-func (a *App) gridCellCorner(c *ui.Context, index int) {
-	colors := a.termColors()
-	fg, bg, border := colors.Foreground.Alpha(0.8), colors.Background.Alpha(0.9), colors.Foreground.Alpha(0.3)
-	if a.grid.focus == index {
-		fg, bg, border = theme.AccentText, theme.Accent, theme.Accent
-	}
-	ui.Text(c, locales.GridCellBadge(index+1)).Label(locales.GridCellCorner(index+1)).
-		SingleLine().Bold().FontSize(10.5).TextAlign(ui.Center).Padding(2, 6).
-		Width(gridCornerWidth).Height(gridCornerHeight).Radius(5).
-		Background(bg).BorderWidth(1).BorderColor(border).TextColor(fg).
-		Absolute().Top(gridCornerInset).Right(gridCornerInset).ZIndex(3).PassThrough()
+func (a *App) gridCellCorner(index int) {
+	fg := a.live(func() style.Color {
+		if a.grid.focus == index {
+			return style.Palette.AccentText
+		}
+		return a.termColors().Foreground.Alpha(0.8)
+	})
+	bg := a.live(func() style.Color {
+		if a.grid.focus == index {
+			return style.Palette.Accent
+		}
+		return a.termColors().Background.Alpha(0.9)
+	})
+	border := a.live(func() style.Color {
+		if a.grid.focus == index {
+			return style.Palette.Accent
+		}
+		return a.termColors().Foreground.Alpha(0.3)
+	})
+	ui.Text(locales.GridCellBadge(index+1)).Label(locales.GridCellCorner(index+1)).Style(style.SingleLine(true), style.FontWeight(style.Bold), style.FontSize(10.5), style.TextAlign(style.Center), style.Padding(2, 6), style.Width(gridCornerWidth), style.Height(gridCornerHeight), style.Radius(5), style.Background(bg), style.BorderWidth(1), style.BorderColor(border), style.TextColor(fg), style.Position(style.Absolute), style.Top(gridCornerInset), style.Right(gridCornerInset), style.ZIndex(3)).PassThrough(true)
 }
-
-func (a *App) gridCellHeader(c *ui.Context, index int, floating, compact bool) {
+func (a *App) gridCellHeader(index int, s *Session, floating bool, compact func() bool, menu *ui.Signal[bool]) {
 	g := &a.grid
-	s := g.cells[index]
-	row := ui.Row(c.Key("cell-header")).Gap(4).Padding(2, 6).Height(gridHeaderHeight).AlignItems(ui.Center).Background(theme.Surface).Shrink(0)
+	row := ui.Row().OnClick(a.on(func() { a.focusGridCell(index, true) })).Style(style.Gap(4), style.Padding(2, 6), style.Height(gridHeaderHeight), style.Align(style.Center), style.Background(style.Palette.Surface), style.NoShrink(true))
 	if floating {
-		row.Absolute().Top(1).Left(1).Right(gridCornerWidth + gridCornerInset*2).ZIndex(1)
+		row.Style(style.Position(style.Absolute), style.Top(1), style.Left(1), style.Right(gridCornerWidth+gridCornerInset*2), style.ZIndex(1))
 	} else {
-		row.PaddingRight(gridCornerWidth + gridCornerInset*2)
+		row.Style(style.PaddingRight(gridCornerWidth + gridCornerInset*2))
 	}
 	row.Children(func() {
-		if !compact {
-			ui.Text(c, paneNumber(index+1)).FontSize(10).TextColor(theme.TextMuted).Shrink(0)
-		}
+		ui.Show(func() bool { return !compact() }, func() {
+			ui.Text(paneNumber(index+1)).Style(style.FontSize(10), style.TextColor(style.Palette.TextMuted), style.NoShrink(true))
+		})
 		if s != nil {
-			title := locales.GridPending()
-			if !s.isNewTab() {
-				title = s.label()
-			}
-			name := ui.Text(c, title).SingleLine().Ellipsis("…").Grow(1).MinWidth(0).FontSize(12)
+			name := ui.Text(a.live(func() string {
+				if s.isNewTab() {
+					return locales.GridPending()
+				}
+				return s.label()
+			})).Style(style.SingleLine(true), style.Ellipsis("…"), style.Grow(1), style.MinWidth(0), style.FontSize(12))
 			name.ObserveInput(func(ev ui.InputEvent) {
 				if ev.Kind == ui.InputPointerDown && ev.Button == 0 {
 					a.focusGridCell(index, true)
 				}
 			})
 			if !s.isNewTab() {
-				name.Tooltip(s.target()).Drag(sessionDrag{s})
-				_, held := name.PressedButton()
-				if held || name.Dragging() {
-					g.headerDrag = s
-				} else if g.headerDrag == s {
-					g.headerDrag = nil
-				}
-				if at, ok := name.DragMissed(); ok {
-					w, h := c.Size()
-					win := a.mainWin
-					g.after = func() { a.dropOutside(win, s, at, w, h) }
-				}
-				sessionMark(c, s, g.focus == index)
+				name.Tooltip(a.live(s.target)).Drag(sessionDrag{s}).OnDragging(a.onWith(func(on bool) {
+					if on {
+						g.headerDrag = s
+					} else if g.headerDrag == s {
+						g.headerDrag = nil
+					}
+				})).OnDragMissed(func(at ui.Point) { a.dropOutside(a.mainWin, s, at, a.mainW, a.mainH); a.changed() })
+				sessionMark(a, s, a.live(func() bool { return g.focus == index }))
 			}
 			if s.localElevated {
-				adminBadge(c, false)
+				adminBadge(func() bool { return false })
 			}
-			zoom := locales.GridZoom()
-			zoomIcon := "maximize-2"
-			if g.zoomed {
-				zoom = locales.GridRestore()
-				zoomIcon = "minimize-2"
-			}
-			if !compact {
-				a.gridIcon(c, zoomIcon, zoom, func() { a.zoomGridCell(index) })
-			}
+			ui.Show(func() bool { return !compact() }, func() {
+				ui.DynamicOn(a.live(func() bool { return g.zoomed }), func(zoomed bool) {
+					label, icon := locales.GridZoom(), "maximize-2"
+					if zoomed {
+						label, icon = locales.GridRestore(), "minimize-2"
+					}
+					a.gridIcon(icon, label, func() { a.zoomGridCell(index) })
+				})
+			})
 		} else {
-			widgets.Muted(c, locales.GridCell(index+1)).FontSize(11).Grow(1)
+			widgets.Muted(locales.GridCell(index+1)).Style(style.FontSize(11), style.Grow(1))
 		}
-		choose := ui.Button(c, "▾").Label(locales.GridReplace()+" "+paneNumber(index+1)).Tooltip(locales.GridReplace()).Padding(3, 5).Shrink(0)
+		choose := ui.Button("▾").Label(locales.GridReplace()+" "+paneNumber(index+1)).Tooltip(locales.GridReplace()).Style(style.Padding(3, 5), style.NoShrink(true))
 		choose.PopoverMenuButton(func(m *ui.Menu) {
-			if compact {
+			if ui.Untrack(compact) {
 				a.gridCellMenu(m, index)
 			} else {
 				a.gridChooseMenu(m, index)
 			}
-		}, ui.PopoverMenuButtonOptions{At: ui.AnchorBottomEnd, Self: ui.AnchorTopEnd, Open: &g.headerMenu[index]})
-		if s != nil && !compact {
-			a.gridIcon(c, "x", locales.GridRemove()+" "+paneNumber(index+1), func() { a.removeGridCell(index) })
+		}, ui.PopoverMenuButtonOptions{Placement: ui.Placement{Align: style.End}, Open: menu})
+		if s != nil {
+			ui.Show(func() bool { return !compact() }, func() {
+				a.gridIcon("x", locales.GridRemove()+" "+paneNumber(index+1), func() { a.removeGridCell(index) })
+			})
 		}
 	})
 }

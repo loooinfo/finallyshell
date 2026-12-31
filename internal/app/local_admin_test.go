@@ -15,6 +15,7 @@ import (
 	"finallyshell/internal/localterm"
 	"finallyshell/locales"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -29,8 +30,9 @@ func adminApp(t *testing.T) (*App, *fakePlatform, *ui.Tester, *atomic.Int32) {
 	a.localAdmin = localAdminState{initialized: true, supported: true, start: func(context.Context, []string, string) (localterm.Process, error) {
 		return testAdminProcess(cmd, func() { closed.Add(1) }), nil
 	}}
-	tt := ui.NewTester(func(c *ui.Context) { c.SetMenuPresentation(ui.PopoverMenus); a.View(c) }, 1280, 820)
+	tt := newTester(t, func() { ui.Current().SetMenuPresentation(ui.PopoverMenus); a.View() }, 1280, 820)
 	p.tt = tt
+	a.changed()
 	tt.Frame()
 	return a, p, tt, closed
 }
@@ -55,6 +57,7 @@ func TestHiddenAdminTerminalReportsWindowScheme(t *testing.T) {
 		a.settings.TermFollowAppearance, a.settings.TermDarkTheme = true, "Dracula"
 	})
 	tt.SetDark(true)
+	a.changed()
 	tt.Frame()
 	if !theme.Dark {
 		t.Fatal("the window is not dark")
@@ -83,6 +86,7 @@ func TestHiddenAdminTerminalReportsWindowScheme(t *testing.T) {
 
 func TestAdminLocalMenuAndRename(t *testing.T) {
 	a, p, tt, _ := adminApp(t)
+	a.changed()
 	tt.Frame()
 	if err := tt.Click(locales.LocalTerminalPrivileges()); err != nil {
 		t.Fatal(err)
@@ -100,6 +104,7 @@ func TestAdminLocalMenuAndRename(t *testing.T) {
 	}
 	untilScreen(t, p, s, "ready")
 	s.setName("maintenance")
+	a.changed()
 	tt.Frame()
 	if !tt.HasText("maintenance") || !tt.HasText(locales.LocalAdministrator()) {
 		t.Fatalf("no persistent badge: %q", tt.Texts())
@@ -122,6 +127,7 @@ func TestAdminLocalStartPageEntries(t *testing.T) {
 					if layout == "quick-connect" {
 						managerHosts(a)
 					}
+					a.changed()
 					tt.Frame()
 					tab := a.current()
 					if a.left.page != leftSessions {
@@ -129,7 +135,7 @@ func TestAdminLocalStartPageEntries(t *testing.T) {
 					}
 					headerManager(t, a, tt)
 					for _, name := range []string{locales.LocalTerminal(), locales.LocalTerminalPrivileges()} {
-						b, ok := tt.Access(name)
+						b, ok := accessNamed(tt, name)
 						if !ok || b.Disabled || b.Bounds.X < a.sideWidth {
 							t.Fatalf("start-page control %q missing, disabled or in the sidebar: %+v", name, b)
 						}
@@ -170,6 +176,7 @@ func TestAdminLocalCancelPreservesTab(t *testing.T) {
 		return nil, localterm.ErrCanceled
 	}
 	a.openAdminLocal(tab)
+	a.changed()
 	tt.Frame()
 	if !tab.isNewTab() || len(a.sessions) != 1 {
 		t.Fatal("tab changed before authorization")
@@ -309,6 +316,7 @@ func TestAdminLocalAlreadyElevatedDisablesOrdinary(t *testing.T) {
 	if len(a.sessions) != 1 || !a.current().isNewTab() {
 		t.Fatal("inherited administrator shell labeled ordinary")
 	}
+	a.changed()
 	tt.Frame()
 	if button, ok := tt.AccessByRole(ui.RoleButton, locales.LocalTerminal()); !ok || !button.Disabled {
 		t.Fatal("ordinary button is enabled in elevated app")
@@ -323,8 +331,9 @@ func TestAdminLocalDuplicateAndNoAutoSelect(t *testing.T) {
 	a, p, tt, _ := adminApp(t)
 	s := openAdmin(t, a, p)
 	a.settings.NoAutoSelectTab = true
+	a.changed()
 	tt.Frame()
-	tt.RightClickAt(rowCenter(t, tt, s.target()))
+	tt.RightClickAt(pt(rowCenter(t, tt, s.target())))
 	if err := tt.Click(locales.DuplicateSession()); err != nil {
 		t.Fatal(err)
 	}
@@ -370,9 +379,11 @@ func TestAdminLocalShots(t *testing.T) {
 			s := openAdmin(t, a, p)
 			s.setName("maintenance")
 			a.bottomTab = tabCommands
+			a.changed()
 			tt.Frame()
 			saveShot(t, tt, "local-admin-"+lang+".png")
 			a.active = 0
+			a.changed()
 			tt.Frame()
 			if err := tt.Click(locales.LocalTerminalPrivileges()); err != nil {
 				t.Fatal(err)
@@ -439,16 +450,15 @@ func TestAdminLocalDisabledHover(t *testing.T) {
 				}
 				// Render the same shared control in isolation, with a nearby ordinary
 				// button to verify the explanation does not cover unrelated controls.
-				tt := ui.NewTester(func(c *ui.Context) {
-					ui.Column(c).Padding(40).AlignItems(ui.Start).Children(func() {
-						if a.localLaunchButton(c, nil) {
-							a.openLocal(nil)
-						}
-						ui.Button(c, "unrelated")
+				tt := newTester(t, func() {
+					ui.Column().Style(style.Padding(40), style.Align(style.Start)).Children(func() {
+						a.localLaunchButton(nil)
+						ui.Button("unrelated")
 					})
 				}, 760, 400)
 				p.tt = tt
 				p.SetLocale(lang)
+				a.changed()
 				tt.Frame()
 				want := locales.LocalRegularUnavailable()
 				// Check the actual reason, not tooltip metadata.
@@ -459,14 +469,15 @@ func TestAdminLocalDisabledHover(t *testing.T) {
 				if !ok || !b.Disabled {
 					t.Fatal("ordinary entry must remain disabled")
 				}
-				tt.Move(b.Bounds.X+b.Bounds.W/2, b.Bounds.Y+b.Bounds.H/2)
+				tt.MoveTo(pt(b.Bounds.X+b.Bounds.W/2, b.Bounds.Y+b.Bounds.H/2))
 				tt.Advance(time.Second)
+				a.changed()
 				tt.Frame()
 				if !tt.HasText(want) {
 					t.Errorf("no disabled button explanation: %q", tt.Texts())
 				}
 				saveShot(t, tt, "local-disabled-button-"+strings.ReplaceAll(name, "/", "-")+".png")
-				tt.ClickAt(b.Bounds.X+b.Bounds.W/2, b.Bounds.Y+b.Bounds.H/2)
+				tt.ClickAt(pt(b.Bounds.X+b.Bounds.W/2, b.Bounds.Y+b.Bounds.H/2))
 				if len(a.sessions) != 1 || !a.current().isNewTab() || a.localAdmin.pending != nil {
 					t.Fatal("disabled button launched")
 				}
@@ -477,14 +488,15 @@ func TestAdminLocalDisabledHover(t *testing.T) {
 				if !ok || !item.Disabled {
 					t.Fatal("ordinary menu item must remain disabled")
 				}
-				tt.Move(item.Bounds.X+item.Bounds.W/2, item.Bounds.Y+item.Bounds.H/2)
+				tt.MoveTo(pt(item.Bounds.X+item.Bounds.W/2, item.Bounds.Y+item.Bounds.H/2))
 				tt.Advance(time.Second)
+				a.changed()
 				tt.Frame()
 				if !tt.HasText(want) {
 					t.Errorf("no disabled menu explanation: %q", tt.Texts())
 				}
 				saveShot(t, tt, "local-disabled-menu-"+strings.ReplaceAll(name, "/", "-")+".png")
-				tt.ClickAt(item.Bounds.X+item.Bounds.W/2, item.Bounds.Y+item.Bounds.H/2)
+				tt.ClickAt(pt(item.Bounds.X+item.Bounds.W/2, item.Bounds.Y+item.Bounds.H/2))
 				if len(a.sessions) != 1 || !a.current().isNewTab() || a.localAdmin.pending != nil || closed.Load() != 0 {
 					t.Fatal("disabled item launched")
 				}
@@ -497,8 +509,9 @@ func TestAdminLocalDisabledHover(t *testing.T) {
 					}
 				}
 				tt.Key(0, ui.KeyEscape)
-				tt.Move(rowCenter(t, tt, "unrelated"))
+				tt.MoveTo(pt(rowCenter(t, tt, "unrelated")))
 				tt.Advance(time.Second)
+				a.changed()
 				tt.Frame()
 				if tt.HasText(want) {
 					t.Fatal("explanation remained over unrelated control")

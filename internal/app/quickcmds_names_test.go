@@ -15,9 +15,11 @@ func TestQuickCommandsNamesOnly(t *testing.T) {
 	for _, tag := range []string{"en", "zh-Hans"} {
 		t.Run(tag, func(t *testing.T) {
 			a, p, s, conn, tt := barTerm(t)
+			tt.SetScale(2) // match the documentation screenshot collector
 			p.SetLocale(tag)
 			demoQuick(a, tag != "en")
 			a.bottomTab = tabCommands
+			a.changed()
 			tt.Frame()
 			store := a.quick()
 			named, script, unnamed := store.Commands[0], store.Commands[4], store.Commands[9]
@@ -41,15 +43,16 @@ func TestQuickCommandsNamesOnly(t *testing.T) {
 			if !ok {
 				t.Fatal("script button missing")
 			}
-			tt.Move(button.Bounds.X+button.Bounds.W/2, button.Bounds.Y+button.Bounds.H/2)
+			tt.MoveTo(pt(center(button.Bounds)))
 			tt.Advance(time.Second)
 			if !tt.HasText(script.Title() + "\n" + script.Text) {
 				t.Fatal("full command tooltip missing")
 			}
-			tt.Move(0, 0)
+			tt.MoveTo(pt(0, 0))
 			tt.Advance(time.Second)
 			// Hidden command text remains searchable and is sent unchanged.
 			a.quickUI.query = named.Text
+			a.changed()
 			tt.Frame()
 			if got := a.shownQuick(store); len(got) != 1 || got[0] != named {
 				t.Fatal("hidden command text did not match search")
@@ -61,6 +64,7 @@ func TestQuickCommandsNamesOnly(t *testing.T) {
 				t.Fatalf("sent %q", got)
 			}
 			a.quickUI.query = ""
+			a.changed()
 			tt.Frame()
 			if err := tt.Click(locales.QuickNamesOnly()); err != nil {
 				t.Fatal(err)
@@ -79,7 +83,7 @@ func TestQuickCommandsNamesOnlyNarrow(t *testing.T) {
 	cmds := fitDemo(a, true)
 	a.settings.QuickCommandNamesOnly = true
 	var tt *ui.Tester
-	tt = ui.NewTester(func(c *ui.Context) { a.quickButtons(c, a.quick(), nil, false) }, 300, 700)
+	tt = newTester(t, func() { a.quickButtons(a.quick(), nil, func() bool { return false }) }, 300, 700)
 	for range 3 {
 		tt.Frame()
 	}
@@ -106,7 +110,7 @@ func TestQuickCommandsNamesOnlySaveFailure(t *testing.T) {
 			}
 			saveErr := errors.New("settings are read-only")
 			a.saveSettings = func(config.Settings) error { return saveErr }
-			tt := ui.NewTester(a.quickPanel, 800, 320)
+			tt := newTester(t, a.quickPanel, 800, 320)
 			if err := tt.Click(locales.QuickNamesOnly()); err != nil {
 				t.Fatal(err)
 			}
