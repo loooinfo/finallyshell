@@ -73,7 +73,7 @@
 
 **macOS Apple Silicon（arm64）自用版 `0.6.3-custom.20270101.1`：** [下载 DMG](https://github.com/loooinfo/finallyshell/releases/download/v0.6.3-custom.20270101.1/finallyshell-0.6.3-custom.20270101.1-arm64.dmg)。打开 DMG，将 `Finallyshell.app` 拖入 Applications，再启动应用。
 
-Mac 版采用 ad hoc 签名，未经过 Apple 公证。首次启动被拦截时，在“系统设置 → 隐私与安全性”中选择“仍要打开”。
+arm64 DMG 在 Intel runner 上交叉构建，已校验架构、签名和内容，并验证同一源码 Intel 应用的启动；arm64 启动未直接测试。Mac 版采用 ad hoc 签名，未经过 Apple 公证。首次启动被拦截时，在“系统设置 → 隐私与安全性”中选择“仍要打开”。
 
 基础号固定为上游最新已发布基础版本（含预览版）加 **0.0.1**：`0.6.2-preview.2` → **0.6.3**。自用修订仅递增 `-custom.YYYYMMDD.N` 后缀。每次发布的最后一个自用版都会设为 GitHub **Latest**，可从[最新发行版](https://github.com/loooinfo/finallyshell/releases/latest)下载。
 

@@ -91,7 +91,7 @@ sh site/build.sh && python3 -m http.server -d _site
 
 准备自用版发布前，先获取上游最新 `main` 和正式版，核对相关 PR 状态及实际代码；即使原 PR 已关闭，上游通过其他提交实现的等价功能也视为已包含。同步更新两份 README 的对比提交和核对日期，仅保留上游尚未包含的新增与修订。已合并的功能从本分支差异列表中移除；部分合并时，只说明剩余差异。新的发布说明不得再将继承自上游的功能标为本分支独有。历史更新记录保留其发布时的源码基准。
 
-本自用分支使用 `custom` 上的 `.github/workflows/custom-release.yml`，先添加中英文更新记录。它检查基础版本号为上游最新已发布版本（含预览版）去掉后缀后加 `0.0.1`，自用修订后缀为 `-custom.YYYYMMDD.N`，运行 CI，校验并发布带 SHA-256 和构建信息的 Windows x64 便携 ZIP 与 macOS Apple Silicon（arm64）DMG。两个构建分别在 Ubuntu 和 macOS 26 上执行，全部成功后才发布。`.github/scripts/package-custom-macos.py` 检查 arm64 程序和终端库、应用版本、ad hoc 签名、从 DMG 挂载的应用及五秒启动检查；Mac 构建信息通过独立 `.dmg.build-info.json` 附件交付，保持应用签名完整。每次发布普通 GitHub 自用发行版，并显式设为 Latest；GitHub 预发行版不能带此标签。构建前获取最新上游 main，源码未包含该提交时拒绝发布。发布使用 `--latest`，发布后核验类型、标签对应的源码及 `/releases/latest` 指向的标签。两个平台均包含默认中文 `README.md`、备用英文 `README.en.md`、更新记录和许可证。自用 `mygo.json` 不包含 `updates`，手动下载升级。下方 production 和预览版流程属于上游。
+本自用分支使用 `custom` 上的 `.github/workflows/custom-release.yml`，先添加中英文更新记录。它检查基础版本号为上游最新已发布版本（含预览版）去掉后缀后加 `0.0.1`，自用修订后缀为 `-custom.YYYYMMDD.N`，运行 CI，校验并发布带 SHA-256 和构建信息的 Windows x64 便携 ZIP 与 macOS Apple Silicon（arm64）DMG。两个构建分别在 Ubuntu 和 macOS 15 Intel 上执行，全部成功后才发布。`.github/scripts/package-custom-macos.py` 检查 arm64 程序和终端库、应用版本、ad hoc 签名、从 DMG 挂载的应用及五秒启动检查；Intel runner 上验证并启动同一源码 Intel 应用，明确记录 arm64 启动未执行；Mac 构建信息通过独立 `.dmg.build-info.json` 附件交付，保持应用签名完整。每次发布普通 GitHub 自用发行版，并显式设为 Latest；GitHub 预发行版不能带此标签。构建前获取最新上游 main，源码未包含该提交时拒绝发布。发布使用 `--latest`，发布后核验类型、标签对应的源码及 `/releases/latest` 指向的标签。两个平台均包含默认中文 `README.md`、备用英文 `README.en.md`、更新记录和许可证。自用 `mygo.json` 不包含 `updates`，手动下载升级。下方 production 和预览版流程属于上游。
 
 发布一个版本，就是在 `CHANGELOG.md` 里写好它的一节，合并，再把 main 推到 `production` 分支。
 

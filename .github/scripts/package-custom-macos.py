@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import platform
 import plistlib
 import shutil
 import struct
@@ -12,14 +13,15 @@ import subprocess
 import tempfile
 
 
-def validate_macho(path, filetype):
+def validate_macho(path, filetype, architecture="arm64"):
     with path.open("rb") as binary:
         header = binary.read(32)
     if len(header) != 32:
         raise ValueError(f"Truncated Mach-O header: {path}")
     magic, cpu, _, kind = struct.unpack_from("<4I", header)
-    if (magic, cpu, kind) != (0xFEEDFACF, 0x0100000C, filetype):
-        raise ValueError(f"Expected arm64 Mach-O type {filetype}: {path}")
+    expected_cpu = {"arm64": 0x0100000C, "amd64": 0x01000007}[architecture]
+    if (magic, cpu, kind) != (0xFEEDFACF, expected_cpu, filetype):
+        raise ValueError(f"Expected {architecture} Mach-O type {filetype}: {path}")
 
 
 def file_hashes(app):
@@ -29,7 +31,7 @@ def file_hashes(app):
     }
 
 
-def validate_app(app, config):
+def validate_app(app, config, architecture="arm64"):
     with (app / "Contents/Info.plist").open("rb") as stream:
         plist = plistlib.load(stream)
     for key in ("CFBundleVersion", "CFBundleShortVersionString"):
@@ -38,8 +40,8 @@ def validate_app(app, config):
     if plist["CFBundleIdentifier"] != config["identifier"]:
         raise ValueError("Wrong bundle identifier")
     binary = app / "Contents/MacOS" / plist["CFBundleExecutable"]
-    validate_macho(binary, 2)
-    validate_macho(app / "Contents/Resources/libghostty-vt.dylib", 6)
+    validate_macho(binary, 2, architecture)
+    validate_macho(app / "Contents/Resources/libghostty-vt.dylib", 6, architecture)
     if not os.access(binary, os.X_OK):
         raise ValueError("App executable has lost its executable permission")
     for name in ("LICENSE.txt", "THIRD_PARTY_LICENSES.txt", "README.md", "README.en.md", "CHANGELOG.md"):
@@ -47,7 +49,7 @@ def validate_app(app, config):
             raise ValueError(f"Empty resource: {name}")
     subprocess.run(["codesign", "--verify", "--deep", "--strict", str(app)], check=True)
     metadata = subprocess.check_output(["go", "version", "-m", str(binary)], text=True)
-    if not all(key in metadata for key in ("GOOS=darwin", "GOARCH=arm64", "mygo_noinspector")):
+    if not all(key in metadata for key in ("GOOS=darwin", f"GOARCH={architecture}", "mygo_noinspector")):
         raise ValueError(f"Wrong Go build metadata: {metadata}")
     return metadata
 
@@ -81,6 +83,25 @@ def verify_launch(app):
                     process.wait()
 
 
+def verify_startup(app, config):
+    host = platform.machine().lower()
+    if host in ("arm64", "aarch64"):
+        verify_launch(app)
+        return "darwin/arm64", {"arm64": "passed; stayed running for five seconds"}
+    if host in ("x86_64", "amd64"):
+        native = os.environ.get("MACOS_SMOKE_APP")
+        if not native:
+            raise ValueError("Intel cross-build requires a same-source native startup app")
+        native = Path(native)
+        validate_app(native, config, "amd64")
+        verify_launch(native)
+        return "darwin/amd64", {
+            "arm64": "not run; Intel cross-build runner",
+            "amd64_same_source": "passed; stayed running for five seconds",
+        }
+    raise ValueError(f"Unsupported macOS build host: {host}")
+
+
 def main():
     version = os.environ["VERSION"]
     source = os.environ["SOURCE_COMMIT"]
@@ -103,7 +124,7 @@ def main():
             validate_app(installed, config)
             if file_hashes(installed) != hashes:
                 raise ValueError("DMG app differs from the validated build")
-            verify_launch(installed)
+            build_host, startup_check = verify_startup(installed, config)
         finally:
             subprocess.run(["hdiutil", "detach", mount], check=True)
     upload = Path("upload")
@@ -119,6 +140,8 @@ def main():
         "upstream_version_base": os.environ["UPSTREAM_VERSION_BASE"],
         "upstream_commit": os.environ["UPSTREAM_COMMIT"],
         "target": "darwin/arm64",
+        "build_host": build_host,
+        "startup_check": startup_check,
         "built_at_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
         "updates": "disabled; manual download",
         "signing": "ad hoc; not notarized",

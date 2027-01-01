@@ -73,7 +73,7 @@ Extract the complete ZIP, keep `ghostty-vt.dll` beside `Finallyshell.exe`, and r
 
 **macOS Apple Silicon (arm64) personal release `0.6.3-custom.20270101.1`:** [Download the DMG](https://github.com/loooinfo/finallyshell/releases/download/v0.6.3-custom.20270101.1/finallyshell-0.6.3-custom.20270101.1-arm64.dmg). Open the DMG, drag `Finallyshell.app` into Applications, then launch it.
 
-The Mac app is ad hoc signed and not notarized by Apple. If blocked on first launch, choose Open Anyway in System Settings → Privacy & Security.
+The arm64 DMG is cross-built on an Intel runner; its architecture, signature and contents are verified, with a same-source Intel startup check. Arm64 startup is not directly tested. The Mac app is ad hoc signed and not notarized by Apple. If blocked on first launch, choose Open Anyway in System Settings → Privacy & Security.
 
 The base is the highest published upstream base version (including previews) plus **0.0.1**: `0.6.2-preview.2` → **0.6.3**. Personal revisions increase only `-custom.YYYYMMDD.N`. Each newly published personal release is explicitly marked as GitHub **Latest**; download it from the [latest release](https://github.com/loooinfo/finallyshell/releases/latest).
 

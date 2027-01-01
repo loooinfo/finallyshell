@@ -9,14 +9,14 @@ Personal fork release notes, newest first, in English and Simplified Chinese. Ol
 - **[0.6.3-custom.20270101.1]** Integrate upstream main `faa4c56`, including MyGo 1.0 (`v1.0.0-beta.19`), the copy/paste/find toolbar beside selected terminal text, unique host/folder IDs, active-download keepalive fixes and faster editor line-ending status.
 - **[Upstream integration]** Names-only quick-command buttons (#378) and trusted-host rekey handling (#361) are now inherited upstream behavior. Keep the fork's extra host-key replacement safeguards and regression coverage.
 - **[Personal features]** Adapt independent 2/4/6/8-cell session grids, paging, explicit current/page/all-page command scopes and Windows administrator terminals to the retained UI. Preserve encrypted command/group/order sync through Gist, WebDAV and S3, including local-save and recovery safeguards.
-- **[Distribution]** Publish Windows x64 ZIP and macOS Apple Silicon arm64 DMG together, with SHA-256 and source/build provenance. Automatic updates remain disabled. Version basis: upstream `0.6.2-preview.2` → `0.6.3` (base patch + 1).
+- **[Distribution]** Publish Windows x64 ZIP and macOS Apple Silicon arm64 DMG together, with SHA-256 and source/build provenance. The Mac arm64 DMG is cross-built on Intel with a same-source native startup check; arm64 startup is not directly tested. Automatic updates remain disabled. Version basis: upstream `0.6.2-preview.2` → `0.6.3` (base patch + 1).
 
 ### 简体中文
 
 - **[0.6.3-custom.20270101.1]** 合入上游 main `faa4c56`，包含 MyGo 1.0（`v1.0.0-beta.19`）、终端选中文本旁的复制/粘贴/查找工具栏、连接与文件夹唯一 ID、下载活跃时的保活修复及编辑器换行状态性能改进。
 - **[上游整合]** 快捷命令“仅显示名称”（#378）及已信任主机密钥的重协商处理（#361）现已由上游包含。保留自用主机密钥替换的额外保护及回归测试。
 - **[自用功能]** 将 2/4/6/8 格独立会话分屏、分页、当前/当前页/全部页命令范围及 Windows 管理员终端适配到新的持久界面。保留 Gist、WebDAV、S3 的加密命令/分组/顺序同步，以及本地保存失败和恢复保护。
-- **[发行]** 同时发布 Windows x64 ZIP 和 macOS Apple Silicon arm64 DMG，附 SHA-256、源码和构建信息，继续关闭自动更新。版本依据：上游 `0.6.2-preview.2` → `0.6.3`（基础修订号加一）。
+- **[发行]** 同时发布 Windows x64 ZIP 和 macOS Apple Silicon arm64 DMG，附 SHA-256、源码和构建信息。Mac arm64 DMG 在 Intel 上交叉构建，以同一源码原生应用验证启动，arm64 启动未直接测试；继续关闭自动更新。版本依据：上游 `0.6.2-preview.2` → `0.6.3`（基础修订号加一）。
 
 ## 0.6.2
 

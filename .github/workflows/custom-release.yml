@@ -75,7 +75,7 @@ jobs:
             os: ubuntu-latest
             package: package-custom.py
           - platform: darwin/arm64
-            os: macos-26
+            os: macos-15-intel
             package: package-custom-macos.py
     runs-on: ${{ matrix.os }}
     env:
@@ -88,6 +88,7 @@ jobs:
       VALIDATION_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
       PRERELEASE: "false"
       PLATFORM: ${{ matrix.platform }}
+      MACOS_SMOKE_APP: dist-smoke/darwin-amd64/Finallyshell.app
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
@@ -103,6 +104,9 @@ jobs:
       - name: Build personal app
         # macOS creates an ad hoc signed app and DMG; Windows skips NSIS.
         run: .github/scripts/build-with-retries.sh go tool mygo build -platform "$PLATFORM" -version "$VERSION" -skip-installer -o dist
+      - name: Build native macOS app for startup check
+        if: runner.os == 'macOS' && runner.arch == 'X64'
+        run: .github/scripts/build-with-retries.sh go tool mygo build -platform darwin/amd64 -version "$VERSION" -skip-dmg -skip-installer -o dist-smoke
       - name: Validate and package
         run: python3 ".github/scripts/${{ matrix.package }}"
       - uses: actions/upload-artifact@v7
@@ -153,6 +157,8 @@ jobs:
           **macOS Apple Silicon（arm64）:** 打开 arm64 DMG，将 Finallyshell.app 拖入 Applications。Open the arm64 DMG and drag Finallyshell.app into Applications.
 
           Mac 自用版采用 ad hoc 签名，未经过 Apple 公证。首次被拦截时，在“系统设置 → 隐私与安全性”中选择“仍要打开”。The Mac personal build is ad hoc signed and not notarized by Apple. If blocked on first launch, choose Open Anyway in System Settings → Privacy & Security.
+
+          Mac arm64 包在 Intel runner 上交叉构建，已验证架构、签名及 DMG 内容，并通过同一源码 Intel 版本的启动测试；arm64 启动未在 Apple Silicon 上直接测试。The arm64 package is cross-built on an Intel runner with architecture, signature and DMG checks, plus a same-source Intel startup test; arm64 startup is not directly tested on Apple Silicon.
 
           **更新 / Updates:** 自用版关闭自动更新；后续版本从本仓库手动下载。Automatic updates are disabled; download future personal releases here manually.
           NOTES
